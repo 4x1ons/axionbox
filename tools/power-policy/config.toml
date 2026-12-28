@@ -36,6 +36,13 @@ lenovo_ac_hibernate_minutes = 0
 # Raycast Coffee 扩展的状态目录。
 # 判定方式：该目录下存在 state.json，且其中的 pid 进程仍存活。
 coffee_dir = "%LOCALAPPDATA%\coffee"
+# Caffeine 开启期间合盖/开盖是否自动锁屏（不影响后台任务继续运行）：
+#   "close" = 合盖瞬间立即锁屏（推荐，开盖直接进锁屏界面，不露桌面）
+#   "open"  = 仅开盖时锁屏
+#   "off"   = 不自动锁屏
+lock_on_lid = "close"
+# 外接显示器（检测到多屏）时是否跳过自动锁屏（适合合盖外接显示器当主机用）
+skip_lock_with_external_monitor = false
 
 [wake]
 # 是否禁用电源计划的唤醒定时器（AC/DC）；与设备唤醒开关独立。

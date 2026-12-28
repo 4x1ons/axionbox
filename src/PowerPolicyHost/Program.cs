@@ -75,6 +75,7 @@ internal static class Program
         DateTime lastHeartbeatUtc = DateTime.MinValue;
         bool? lastCaffeine = null;
         bool? lastEnabled = null;
+        int? lastObservedLid = reg.Lid is 0 or 1 ? reg.Lid : null;
         string? lastConfigHash = null;
         string controlsPath = Path.Combine(PowerPolicyInfra.CanonicalizePath(repoRoot), ".toolbox-controls.json");
         long lastControlsMtime = -1, lastControlsSize = -1;
@@ -109,12 +110,19 @@ internal static class Program
 
                     if (!cachedEnabled)
                     {
+                        foreach (string ev in PowerNativeInterop.DrainEvents())
+                        {
+                            if (ev.StartsWith("lid=", StringComparison.Ordinal)
+                                && int.TryParse(ev.AsSpan(4), out int disabledLid)
+                                && disabledLid is 0 or 1)
+                                lastObservedLid = disabledLid;
+                        }
                         PowerNativeInterop.ReleaseSystemRequired();
                         bool enabledChanged = lastEnabled != false;
                         lastEnabled = false;
                         if (enabledChanged || DateTime.UtcNow - lastHeartbeatUtc >= heartbeatInterval)
                         {
-                            WriteHeartbeat(statusFile, repoRoot, creationFt, caffeine: false, enabled: false, configHash: cachedConfigHash);
+                            WriteHeartbeat(statusFile, repoRoot, creationFt, caffeine: false, enabled: false, configHash: cachedConfigHash, lockOnLid: cfg.LockOnLid, skipLockExternal: cfg.SkipLockWithExternalMonitor);
                             lastHeartbeatUtc = DateTime.UtcNow;
                         }
                         Thread.Sleep(2000);
@@ -142,6 +150,21 @@ internal static class Program
                         PowerNativeInterop.ReleaseSystemRequired();
 
                     var events = PowerNativeInterop.DrainEvents();
+                    foreach (string ev in events)
+                    {
+                        if (ev.StartsWith("lid=", StringComparison.Ordinal)
+                            && int.TryParse(ev.AsSpan(4), out int newLid)
+                            && newLid is 0 or 1)
+                        {
+                            int monCount = PowerNativeInterop.GetMonitorCount();
+                            if (ShouldLockForLidTransition(caffeine, cfg.LockOnLid, cfg.SkipLockWithExternalMonitor, lastObservedLid, newLid, monCount))
+                            {
+                                bool locked = PowerNativeInterop.TryLockWorkStation();
+                                logger.Info($"caffeine lid lock mode={cfg.LockOnLid} lid={lastObservedLid}->{newLid} monitors={monCount} locked={locked}");
+                            }
+                            lastObservedLid = newLid;
+                        }
+                    }
                     bool enabledFlip = lastEnabled != true;
                     bool stateChanged = configChanged || enabledFlip || lastCaffeine != caffeine || events.Count > 0;
                     if (stateChanged || DateTime.UtcNow - lastDriftCheckUtc >= TimeSpan.FromMinutes(2))
@@ -163,12 +186,12 @@ internal static class Program
                     if (configChanged)
                     {
                         logger.Info($"config hot-reloaded hash={cachedConfigHash[..Math.Min(12, cachedConfigHash.Length)]}");
-                        WriteHeartbeat(statusFile, repoRoot, creationFt, caffeine, enabled: true, configHash: cachedConfigHash);
+                        WriteHeartbeat(statusFile, repoRoot, creationFt, caffeine, enabled: true, configHash: cachedConfigHash, lockOnLid: cfg.LockOnLid, skipLockExternal: cfg.SkipLockWithExternalMonitor);
                         lastHeartbeatUtc = DateTime.UtcNow;
                     }
                     else if (stateChanged || DateTime.UtcNow - lastHeartbeatUtc >= heartbeatInterval)
                     {
-                        WriteHeartbeat(statusFile, repoRoot, creationFt, caffeine, enabled: true, configHash: cachedConfigHash);
+                        WriteHeartbeat(statusFile, repoRoot, creationFt, caffeine, enabled: true, configHash: cachedConfigHash, lockOnLid: cfg.LockOnLid, skipLockExternal: cfg.SkipLockWithExternalMonitor);
                         lastHeartbeatUtc = DateTime.UtcNow;
                     }
                     lastConfigHash = cachedConfigHash;
@@ -214,7 +237,29 @@ internal static class Program
         uint DcVideoSec,
         bool DisableWakeDevices,
         bool DisableWakeTimers,
-        string[] WakeWhitelist);
+        string[] WakeWhitelist,
+        string LockOnLid = "close",
+        bool SkipLockWithExternalMonitor = false);
+
+    internal static bool ShouldLockForLidTransition(
+        bool caffeineActive,
+        string lockOnLid,
+        bool skipWithExternalMonitor,
+        int? previousLid,
+        int currentLid,
+        int monitorCount)
+    {
+        if (!caffeineActive || !previousLid.HasValue || previousLid.Value == currentLid)
+            return false;
+        if (skipWithExternalMonitor && monitorCount > 1)
+            return false;
+        return lockOnLid switch
+        {
+            "close" => previousLid.Value == 1 && currentLid == 0,
+            "open" => previousLid.Value == 0 && currentLid == 1,
+            _ => false
+        };
+    }
 
     internal static PolicyConfig LoadConfig(string path)
     {
@@ -222,6 +267,9 @@ internal static class Program
         int interval = Math.Clamp(doc.GetInt("general.interval_seconds", 1), 1, 60);
         string coffeeRaw = doc.GetString("caffeine.coffee_dir", @"%LOCALAPPDATA%\coffee");
         string coffeeDir = Environment.ExpandEnvironmentVariables(coffeeRaw);
+        string lockOnLid = doc.GetString("caffeine.lock_on_lid", "close").Trim().ToLowerInvariant();
+        if (lockOnLid is not ("close" or "open" or "off")) lockOnLid = "close";
+        bool skipLockExternal = doc.GetBool("caffeine.skip_lock_with_external_monitor", false);
 
         string[] keep = doc.GetStringArray("wake.keep", []);
         if (keep.Length == 0)
@@ -243,7 +291,9 @@ internal static class Program
             DcVideoSec: (uint)Math.Max(0, doc.GetInt("power.dc_video_idle_seconds", 600)),
             DisableWakeDevices: doc.GetBool("wake.disable_devices", true),
             DisableWakeTimers: doc.GetBool("wake.disable_timers", true),
-            WakeWhitelist: keep);
+            WakeWhitelist: keep,
+            LockOnLid: lockOnLid,
+            SkipLockWithExternalMonitor: skipLockExternal);
     }
 
     private static bool IsCaffeineActive(string coffeeDir)
@@ -463,7 +513,7 @@ internal static class Program
         }
     }
 
-    private static void WriteHeartbeat(string statusFile, string repoRoot, long creationFt, bool caffeine, bool enabled, string configHash = "")
+    private static void WriteHeartbeat(string statusFile, string repoRoot, long creationFt, bool caffeine, bool enabled, string configHash = "", string lockOnLid = "close", bool skipLockExternal = false)
     {
         var snap = PowerNativeInterop.GetSnapshot();
         var payload = new
@@ -475,6 +525,8 @@ internal static class Program
             repoRoot = PowerPolicyInfra.CanonicalizePath(repoRoot),
             enabled,
             caffeine,
+            lockOnLid,
+            skipLockWithExternalMonitor = skipLockExternal,
             held = snap.Held,
             lid = snap.Lid,
             display = snap.DisplayState,

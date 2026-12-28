@@ -190,6 +190,18 @@ internal static class PowerNativeInterop
         lock (Gate) return GetSnapshotLocked();
     }
 
+    public static bool TryLockWorkStation()
+    {
+        try { return LockWorkStation(); }
+        catch { return false; }
+    }
+
+    public static int GetMonitorCount()
+    {
+        try { return Math.Max(1, GetSystemMetrics(80 /* SM_CMONITORS */)); }
+        catch { return 1; }
+    }
+
     public static List<string> DrainEvents()
     {
         var list = new List<string>();
@@ -293,4 +305,9 @@ internal static class PowerNativeInterop
     [DllImport("kernel32.dll", SetLastError = true)] private static extern bool PowerClearRequest(IntPtr powerRequest, int requestType);
     [DllImport("kernel32.dll", SetLastError = true)] private static extern bool CloseHandle(IntPtr hObject);
     [DllImport("kernel32.dll", SetLastError = true)] private static extern IntPtr LocalFree(IntPtr hMem);
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool LockWorkStation();
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int nIndex);
 }

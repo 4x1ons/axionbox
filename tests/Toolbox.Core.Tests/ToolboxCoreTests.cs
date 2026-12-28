@@ -2114,6 +2114,47 @@ public sealed class ToolboxCoreTests : IDisposable
         Assert.Equal(1, RgbAmbientMath.ComputeAdaptiveFps(idleForS: 12.0, idleTimeoutS: 3.0, fpsActive: 12, fpsIdle: 1));
     }
 
+    [Fact]
+    public void PowerPolicyHost_LidLockTransitionRespectsModeCaffeineAndExternalMonitor()
+    {
+        string customCfg = Path.Combine(_tempRoot, "power-lock-open.toml");
+        File.WriteAllText(customCfg, "[caffeine]\nlock_on_lid = \"open\"\nskip_lock_with_external_monitor = true\n");
+        var parsed = Lat3ncyToolbox.PowerPolicyHost.Program.LoadConfig(customCfg);
+        Assert.Equal("open", parsed.LockOnLid);
+        Assert.True(parsed.SkipLockWithExternalMonitor);
+
+        string defaultCfg = Path.Combine(_tempRoot, "power-lock-default.toml");
+        File.WriteAllText(defaultCfg, "[general]\ninterval_seconds = 1\n");
+        var def = Lat3ncyToolbox.PowerPolicyHost.Program.LoadConfig(defaultCfg);
+        Assert.Equal("close", def.LockOnLid);
+        Assert.False(def.SkipLockWithExternalMonitor);
+
+        string invalidCfg = Path.Combine(_tempRoot, "power-lock-invalid.toml");
+        File.WriteAllText(invalidCfg, "[caffeine]\nlock_on_lid = \"bogus\"\n");
+        Assert.Equal("close", Lat3ncyToolbox.PowerPolicyHost.Program.LoadConfig(invalidCfg).LockOnLid);
+
+        // No false lock on unknown startup state or when Caffeine is off.
+        Assert.False(Lat3ncyToolbox.PowerPolicyHost.Program.ShouldLockForLidTransition(true, "close", false, null, 0, 1));
+        Assert.False(Lat3ncyToolbox.PowerPolicyHost.Program.ShouldLockForLidTransition(false, "close", false, 1, 0, 1));
+
+        // close mode locks only on 1 -> 0.
+        Assert.True(Lat3ncyToolbox.PowerPolicyHost.Program.ShouldLockForLidTransition(true, "close", false, 1, 0, 1));
+        Assert.False(Lat3ncyToolbox.PowerPolicyHost.Program.ShouldLockForLidTransition(true, "close", false, 0, 1, 1));
+        Assert.False(Lat3ncyToolbox.PowerPolicyHost.Program.ShouldLockForLidTransition(true, "close", false, 0, 0, 1));
+
+        // open mode locks only on 0 -> 1.
+        Assert.True(Lat3ncyToolbox.PowerPolicyHost.Program.ShouldLockForLidTransition(true, "open", false, 0, 1, 1));
+        Assert.False(Lat3ncyToolbox.PowerPolicyHost.Program.ShouldLockForLidTransition(true, "open", false, 1, 0, 1));
+
+        // off mode never locks.
+        Assert.False(Lat3ncyToolbox.PowerPolicyHost.Program.ShouldLockForLidTransition(true, "off", false, 1, 0, 1));
+        Assert.False(Lat3ncyToolbox.PowerPolicyHost.Program.ShouldLockForLidTransition(true, "off", false, 0, 1, 1));
+
+        // External monitor skip suppresses lock when monitorCount > 1.
+        Assert.False(Lat3ncyToolbox.PowerPolicyHost.Program.ShouldLockForLidTransition(true, "close", true, 1, 0, 2));
+        Assert.True(Lat3ncyToolbox.PowerPolicyHost.Program.ShouldLockForLidTransition(true, "close", true, 1, 0, 1));
+    }
+
     private sealed class StubHttpHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

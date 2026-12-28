@@ -197,6 +197,8 @@ public static partial class ConfigurationBridgeService
                 IntF("power.dc_hibernate_seconds", "电池 · 休眠（秒，0 永不）", 3600, 0, 86400),
                 IntF("power.dc_video_idle_seconds", "电池 · 关屏（秒，0 永不）", 600, 0, 86400),
                 StrF("caffeine.coffee_dir", "Caffeine 状态目录", @"%LOCALAPPDATA%\coffee", help: "不能为空；支持环境变量。"),
+                StrF("caffeine.lock_on_lid", "Caffeine 合/开盖自动锁屏", "close", ["close", "open", "off"], "close：合盖瞬间即锁屏（开盖直接进锁屏，最安全）；open：开盖时锁屏；off：不自动锁屏。锁屏不会中断后台任务。"),
+                BoolF("caffeine.skip_lock_with_external_monitor", "外接显示器时跳过合盖锁屏", false, "开启后，连接外接显示器（多屏）时合盖不触发自动锁屏，适合合盖当主机使用。"),
                 BoolF("wake.disable_timers", "禁用唤醒定时器", true),
                 BoolF("wake.disable_devices", "禁用未豁免设备的唤醒能力", false, "重启任务应用时会改变设备持久设置；留空豁免列表保留键鼠/HID。"),
                 StrF("wake.keep", "设备唤醒豁免（分号分隔）", ""),
