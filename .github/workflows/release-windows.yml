@@ -68,8 +68,12 @@ jobs:
           $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
           [System.IO.File]::WriteAllText((Join-Path $dist 'SHA256SUMS.txt'), "$hash  $zipName`n", [System.Text.UTF8Encoding]::new($false))
 
+          $prevEap = $ErrorActionPreference
+          $ErrorActionPreference = 'Continue'
           $prevTag = (& git describe --tags --abbrev=0 HEAD~1 2>$null)
-          $since = if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($prevTag)) { $prevTag.Trim() } else { 'HEAD~10' }
+          $tagExit = $LASTEXITCODE
+          $ErrorActionPreference = $prevEap
+          $since = if ($tagExit -eq 0 -and -not [string]::IsNullOrWhiteSpace($prevTag)) { $prevTag.Trim() } else { 'HEAD~10' }
           .\scripts\New-ReleaseNotes.ps1 -Since $since -Version $safeTag -OutputPath (Join-Path $dist 'RELEASE_NOTES.md')
 
       - name: Upload release workflow artifacts
