@@ -292,7 +292,8 @@ public sealed partial class TranslationEngine
         string previousResult,
         string followUpQuestion,
         Action<string>? onDelta,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        IReadOnlyList<(string Role, string Content)>? priorTurns = null)
     {
         string question = followUpQuestion?.Trim() ?? "";
         if (string.IsNullOrEmpty(question))
@@ -314,18 +315,28 @@ public sealed partial class TranslationEngine
         try
         {
             string? apiKey = ResolveSecret("openai.api_key", "OPENAI_API_KEY");
+            var messages = new List<object>
+            {
+                new { role = "system", content = systemPrompt },
+                new { role = "user", content = sourceText ?? "" },
+                new { role = "assistant", content = previousResult ?? "" }
+            };
+            if (priorTurns != null && priorTurns.Count > 0)
+            {
+                foreach (var (role, content) in priorTurns.TakeLast(6))
+                {
+                    if (role is "user" or "assistant" && !string.IsNullOrWhiteSpace(content))
+                        messages.Add(new { role, content });
+                }
+            }
+            messages.Add(new { role = "user", content = question });
+
             string payload = JsonSerializer.Serialize(new
             {
                 model,
                 temperature = 0.2,
                 stream = wantsStream,
-                messages = new[]
-                {
-                    new { role = "system", content = systemPrompt },
-                    new { role = "user", content = sourceText ?? "" },
-                    new { role = "assistant", content = previousResult ?? "" },
-                    new { role = "user", content = question }
-                }
+                messages
             });
 
             using var req = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl}/chat/completions");

@@ -53,6 +53,7 @@ internal static partial class Program
                 "rdp" => HandleRdp(repo, sub),
                 "rgb" => HandleRgb(repo, sub),
                 "doctor" => HandleDoctor(repo, sub),
+                "support-bundle" => HandleSupportBundle(repo, sub),
                 "rpc-ping" => HandleRpcPing(repo),
                 "watchdog" => new WatchdogService(repo).RunWatchdogCycle(),
                 "start" => new WatchdogService(repo).StartAhk() ? 0 : 1,
@@ -85,6 +86,6 @@ internal static partial class Program
 
     private static void PrintUsage()
     {
-        Console.WriteLine("axionbox-cli <audio|theme|capture|toast|clipboard-save-image|translate|tts|ai-vision|ocr-winrt|ocr-tiered|credentials|scene|rdp|rgb|doctor|rpc-ping|watchdog|start|status|reveal|open> [options]");
+        Console.WriteLine("axionbox-cli <audio|theme|capture|toast|clipboard-save-image|translate|tts|ai-vision|ocr-winrt|ocr-tiered|credentials|scene|rdp|rgb|doctor|support-bundle|rpc-ping|watchdog|start|status|reveal|open> [options]");
     }
 }

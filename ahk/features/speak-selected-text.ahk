@@ -340,11 +340,27 @@ class SpeakSelectedText {
         return repoDir "\out\axionbox-cli.exe"
     }
 
-    static AudioSwitcherExe() {
+    static ResolveConfiguredEngine() {
         SplitPath A_LineFile, , &featuresDir
         SplitPath featuresDir, , &ahkDir
         SplitPath ahkDir, , &repoDir
-        return repoDir "\tools\audio-switcher\audio-switcher.exe"
+        pref := repoDir "\.axionbox-state\preferences.json"
+        if FileExist(pref) {
+            try {
+                text := FileRead(pref, "UTF-8")
+                if RegExMatch(text, '"tts"\s*:\s*\{[^}]*"engine"\s*:\s*"([a-zA-Z0-9_-]+)"', &m)
+                    return StrLower(m[1])
+            }
+        }
+        cfg := repoDir "\tools\tts\config.toml"
+        if FileExist(cfg) {
+            try {
+                text := FileRead(cfg, "UTF-8")
+                if RegExMatch(text, 'm)^\s*engine\s*=\s*"([a-zA-Z0-9_-]+)"', &m)
+                    return StrLower(m[1])
+            }
+        }
+        return "auto"
     }
 
     static IsAutoSwitchEnabled() {
@@ -376,17 +392,14 @@ class SpeakSelectedText {
         }
         this.PendingText := raw
         exe := this.AudioCliExe()
-        useCli := FileExist(exe) != ""
-        if !useCli
-            exe := this.AudioSwitcherExe()
         if !FileExist(exe) {
-            this.Log("预热跳过：audio-switcher.exe 未找到")
+            this.Log("预热跳过：axionbox-cli.exe 未找到")
             this.LaunchTts(raw, gen)
             return
         }
         outputFile := A_Temp "\axionbox-audio-ensure-" A_TickCount "-" Random(1000, 9999) ".txt"
         try FileDelete outputFile
-        command := useCli ? '"' exe '" audio --ensure-headset' : '"' exe '" --ensure-headset'
+        command := '"' exe '" audio --ensure-headset'
         try {
             try {
                 job := ProcessNoWindow.StartAsync(command, outputFile, this.HeadsetTimeoutMs)
@@ -472,12 +485,20 @@ class SpeakSelectedText {
             task := this.NewRequest(generation)
             FileAppend raw, task.inputFile, "UTF-8"
 
-            pythonExe := this.ResolvePython()
-            scriptPath := this.ResolveScript()
-            cmd := '"' pythonExe '" "' scriptPath '" --input-file "' task.inputFile '"'
-                . ' --request-id "' task.id '" --result-file "' task.resultFile '"'
-                . ' --synthesis-timeout ' this.SynthesisTimeoutSeconds ' --task-timeout ' (this.TaskTimeoutMs // 1000 - 5)
-            this.Log("启动朗读 (长度: " StrLen(raw) ")")
+            cliExe := this.AudioCliExe()
+            engine := this.ResolveConfiguredEngine()
+            if (engine = "winrt" && FileExist(cliExe)) {
+                cmd := '"' cliExe '" tts speak --no-rpc --input-file "' task.inputFile '"'
+                    . ' --request-id "' task.id '" --result-file "' task.resultFile '"'
+                this.Log("启动原生 WinRT 朗读 (长度: " StrLen(raw) ")")
+            } else {
+                pythonExe := this.ResolvePython()
+                scriptPath := this.ResolveScript()
+                cmd := '"' pythonExe '" "' scriptPath '" --input-file "' task.inputFile '"'
+                    . ' --request-id "' task.id '" --result-file "' task.resultFile '"'
+                    . ' --synthesis-timeout ' this.SynthesisTimeoutSeconds ' --task-timeout ' (this.TaskTimeoutMs // 1000 - 5)
+                this.Log("启动朗读 (长度: " StrLen(raw) ")")
+            }
 
             previousCritical := A_IsCritical
             Critical "On"

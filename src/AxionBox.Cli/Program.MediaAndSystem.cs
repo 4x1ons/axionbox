@@ -299,12 +299,31 @@ internal static partial class Program
         if (sub == "speak")
         {
             string? text = GetOption(args, "--text");
+            string? inputFile = GetOption(args, "--input-file");
+            string? requestId = GetOption(args, "--request-id");
+            string? resultFile = GetOption(args, "--result-file");
+
+            if (string.IsNullOrWhiteSpace(text) && !string.IsNullOrWhiteSpace(inputFile))
+            {
+                try
+                {
+                    text = File.ReadAllText(inputFile, Encoding.UTF8);
+                }
+                catch
+                {
+                    WriteTtsProtocolResult(resultFile, requestId, "failed", "input", "input");
+                    Console.Error.WriteLine("ERROR|input_unreadable|Cannot read --input-file");
+                    return 1;
+                }
+            }
+
             if (string.IsNullOrWhiteSpace(text))
             {
-                Console.Error.WriteLine("ERROR|missing_text|Use --text \"...\"");
+                WriteTtsProtocolResult(resultFile, requestId, "failed", "input", "input");
+                Console.Error.WriteLine("ERROR|missing_text|Use --text \"...\" or --input-file <path>");
                 return 2;
             }
-            if (!noRpc)
+            if (!noRpc && string.IsNullOrWhiteSpace(resultFile))
             {
                 var (connected, resp) = ToolboxRpcClient.TryCallPayload(repo, new { cmd = "tts-speak", text }, connectTimeoutMs: 150, readTimeoutMs: 1500);
                 if (connected && !string.IsNullOrWhiteSpace(resp))
@@ -313,13 +332,36 @@ internal static partial class Program
                     return 0;
                 }
             }
-            using var player = new NativeTtsPlayer();
-            await player.SpeakAsync(repo, text);
-            Console.WriteLine(JsonSerializer.Serialize(new { ok = true, completed = true, chars = text.Length }));
-            return 0;
+            try
+            {
+                using var player = new NativeTtsPlayer();
+                await player.SpeakAsync(repo, text);
+                WriteTtsProtocolResult(resultFile, requestId, "success", "none", "complete");
+                Console.WriteLine(JsonSerializer.Serialize(new { ok = true, completed = true, chars = text.Length }));
+                return 0;
+            }
+            catch (OperationCanceledException)
+            {
+                WriteTtsProtocolResult(resultFile, requestId, "cancelled", "cancelled", "playback");
+                return 130;
+            }
+            catch (Exception ex)
+            {
+                WriteTtsProtocolResult(resultFile, requestId, "failed", "synthesis", "synthesis");
+                Console.Error.WriteLine($"ERROR|tts_failed|{ex.GetType().Name}");
+                return 1;
+            }
         }
 
         return UnknownCommand("tts " + sub);
+    }
+
+    private static void WriteTtsProtocolResult(string? resultFile, string? requestId, string status, string errorKind, string stage)
+    {
+        if (string.IsNullOrWhiteSpace(resultFile) || string.IsNullOrWhiteSpace(requestId))
+            return;
+        string payload = $"version=1\nrequest_id={requestId}\nstatus={status}\nerror_kind={errorKind}\nstage={stage}\n";
+        AtomicFile.WriteTextAtomic(resultFile, payload);
     }
 
 }

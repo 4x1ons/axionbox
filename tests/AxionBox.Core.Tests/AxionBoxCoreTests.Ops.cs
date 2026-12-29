@@ -869,4 +869,28 @@ public sealed partial class AxionBoxCoreTests
         }
     }
 
+    [Fact]
+    public void SupportBundleService_CreatesRedactedZipAndRefusesOverwrite()
+    {
+        string repo = Path.Combine(_tempRoot, "bundle-repo");
+        Directory.CreateDirectory(Path.Combine(repo, "out"));
+        string zipPath = Path.Combine(_tempRoot, "support-bundle-test.zip");
+
+        string created = SupportBundleService.CreateBundle(repo, zipPath, probeRpc: false);
+        Assert.Equal(Path.GetFullPath(zipPath), created);
+        Assert.True(File.Exists(created));
+
+        using (var zip = System.IO.Compression.ZipFile.OpenRead(created))
+        {
+            var names = zip.Entries.Select(e => e.FullName).OrderBy(x => x).ToList();
+            Assert.Equal(["doctor.json", "metadata.json", "status.json"], names);
+            using var reader = new StreamReader(zip.GetEntry("metadata.json")!.Open(), Encoding.UTF8);
+            string meta = reader.ReadToEnd();
+            Assert.Contains("AxionBox", meta);
+            Assert.Contains("checkCounts", meta);
+        }
+
+        Assert.Throws<IOException>(() => SupportBundleService.CreateBundle(repo, zipPath, probeRpc: false));
+    }
+
 }

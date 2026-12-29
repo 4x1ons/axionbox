@@ -19,6 +19,7 @@ __pycache__/
 /docs/*
 !/docs/RELEASING.md
 !/docs/ROADMAP.md
+!/docs/HARDWARE-ACCEPTANCE.md
 !/docs/releases/
 /docs/releases/*
 !/docs/releases/2026-11-21-reliability.md

@@ -11,6 +11,18 @@ $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'OcrHost.ps1')
 . (Join-Path $PSScriptRoot '..\..\AxionBoxControls.ps1')
 
+function Invoke-OcrCli {
+    param([string]$CliExe, [string[]]$CliArgs)
+    if ([IO.Path]::GetExtension($CliExe) -in @('.cmd', '.bat')) {
+        $cmdExe = Join-Path $env:SystemRoot 'System32\cmd.exe'
+        $quoted = (@($CliExe) + $CliArgs | ForEach-Object {
+            if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ }
+        }) -join ' '
+        return (& $cmdExe /c $quoted | Out-String)
+    }
+    return (& $CliExe @CliArgs | Out-String)
+}
+
 function Write-OcrWorkflowResult {
     param([string]$Path, [string]$Id, [string]$Status, [string]$Text = '', [string]$Kind = 'none')
     $tmp = "$Path.$PID.tmp"
@@ -92,7 +104,7 @@ public static class OcrWorkflowClipSeq {
 
         Write-OcrWorkflowResult -Path $ResultFile -Id $RequestId -Status 'recognizing'
         if ($ocrMode -eq 'winrt') {
-            $raw = (& $cliExe ocr-winrt --image $targetImage | Out-String)
+            $raw = Invoke-OcrCli -CliExe $cliExe -CliArgs @('ocr-winrt', '--image', $targetImage)
             if ($LASTEXITCODE -ne 0) {
                 Write-OcrWorkflowResult -Path $ResultFile -Id $RequestId -Status 'error' -Kind 'recognition'
                 exit 1
@@ -102,7 +114,7 @@ public static class OcrWorkflowClipSeq {
             exit 0
         }
 
-        $rawJson = (& $cliExe ocr-tiered --repo $repoRoot --image $targetImage --fallback-rapidocr | Out-String).Trim()
+        $rawJson = (Invoke-OcrCli -CliExe $cliExe -CliArgs @('ocr-tiered', '--repo', $repoRoot, '--image', $targetImage, '--fallback-rapidocr')).Trim()
         $parsed = $null
         try { if ($rawJson) { $parsed = $rawJson | ConvertFrom-Json } } catch { $parsed = $null }
         if ($parsed -and $parsed.ok) {

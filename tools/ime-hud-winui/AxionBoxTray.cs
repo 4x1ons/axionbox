@@ -5,6 +5,7 @@ using AxionBox.Core.Ops;
 using AxionBox.Core.Rgb;
 using AxionBox.Core.SystemInfra;
 using AxionBox.Core.Theme;
+using AxionBox.Core.Tts;
 using Microsoft.UI.Dispatching;
 using Windows.Graphics.Imaging;
 using Windows.Storage.Streams;
@@ -258,6 +259,7 @@ internal sealed class AxionBoxTray : IDisposable
             AppendMenuW(menu, MF_STRING, new UIntPtr(21), darkNow ? "主题：切换为浅色" : "主题：切换为深色");
             AppendMenuW(menu, MF_STRING, new UIntPtr(22), "壁纸：下一张");
             AppendMenuW(menu, MF_STRING, new UIntPtr(23), "快速体检");
+            AppendMenuW(menu, MF_STRING, new UIntPtr(24), "朗读：立即停止");
             AppendMenuW(menu, MF_SEPARATOR, UIntPtr.Zero, "");
             AppendMenuW(menu, MF_STRING, new UIntPtr(2), "隐藏主托盘图标");
             SetForegroundWindow(_owner);
@@ -273,6 +275,7 @@ internal sealed class AxionBoxTray : IDisposable
             else if (command == 21) _ = ToggleThemeFromMenuAsync(darkNow);
             else if (command == 22) _ = NextWallpaperFromMenuAsync();
             else if (command == 23) _ = RunDoctorFromMenuAsync();
+            else if (command == 24) WindowsNativeTtsService.StopPlayback();
         }
         finally { DestroyMenu(menu); }
     }

@@ -65,6 +65,7 @@ internal sealed class TranslationPanel
     public event EventHandler<(string Source, string Result)>? HistoryEntrySelected;
     public event EventHandler<string>? AiActionRequested;
     public event EventHandler<string>? FollowUpSubmitted;
+    public event EventHandler? ResetFollowUpRequested;
 
     public bool IsPinned => _pinButton.IsChecked == true;
     public TranslationSource.Result CurrentSource => _source;
@@ -444,10 +445,22 @@ internal sealed class TranslationPanel
         var followUpItem = new MenuFlyoutItem { Text = "继续追问…", IsEnabled = _source.Ok };
         followUpItem.Click += (_, _) =>
         {
+            SetPinned(true);
+            PinChanged?.Invoke(this, EventArgs.Empty);
             _followUpBar.Visibility = Visibility.Visible;
             _followUpInput.Focus(FocusState.Programmatic);
         };
         _aiMenu.Items.Add(followUpItem);
+        if (_followUpBar?.Visibility == Visibility.Visible)
+        {
+            var resetFollowUp = new MenuFlyoutItem { Text = "清空追问上下文" };
+            resetFollowUp.Click += (_, _) =>
+            {
+                _followUpInput.Text = "";
+                ResetFollowUpRequested?.Invoke(this, EventArgs.Empty);
+            };
+            _aiMenu.Items.Add(resetFollowUp);
+        }
     }
 
     void SubmitFollowUp()

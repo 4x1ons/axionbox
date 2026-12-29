@@ -465,21 +465,30 @@ public sealed partial class AxionBoxCoreTests
 
         var engine = new TranslationEngine(repo, httpClient: http, vaultPathOverride: Path.Combine(_tempRoot, "empty.dpapi"));
         var deltas = new List<string>();
-        var (ok, text) = await engine.StreamFollowUpAsync("Hello", "你好", "更正式一点", d => deltas.Add(d));
+        var prior = new List<(string Role, string Content)>
+        {
+            ("user", "解释语法"),
+            ("assistant", "这是问候语。")
+        };
+        var (ok, text) = await engine.StreamFollowUpAsync("Hello", "你好", "更正式一点", d => deltas.Add(d), priorTurns: prior);
 
         Assert.True(ok);
         Assert.Equal("简短说明", text);
         Assert.NotEmpty(deltas);
         using var doc = JsonDocument.Parse(capturedBody);
         var msgs = doc.RootElement.GetProperty("messages");
-        Assert.Equal(4, msgs.GetArrayLength());
+        Assert.Equal(6, msgs.GetArrayLength());
         Assert.Equal("system", msgs[0].GetProperty("role").GetString());
         Assert.Equal("user", msgs[1].GetProperty("role").GetString());
         Assert.Equal("Hello", msgs[1].GetProperty("content").GetString());
         Assert.Equal("assistant", msgs[2].GetProperty("role").GetString());
         Assert.Equal("你好", msgs[2].GetProperty("content").GetString());
         Assert.Equal("user", msgs[3].GetProperty("role").GetString());
-        Assert.Equal("更正式一点", msgs[3].GetProperty("content").GetString());
+        Assert.Equal("解释语法", msgs[3].GetProperty("content").GetString());
+        Assert.Equal("assistant", msgs[4].GetProperty("role").GetString());
+        Assert.Equal("这是问候语。", msgs[4].GetProperty("content").GetString());
+        Assert.Equal("user", msgs[5].GetProperty("role").GetString());
+        Assert.Equal("更正式一点", msgs[5].GetProperty("content").GetString());
     }
 
 }

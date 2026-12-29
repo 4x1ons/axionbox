@@ -365,4 +365,18 @@ internal static partial class Program
         return 0;
     }
 
+    private static int HandleSupportBundle(string repo, string[] args)
+    {
+        string? outPath = GetOption(args, "--out") ?? (args.Length > 0 && !args[0].StartsWith("--") ? args[0] : null);
+        if (string.IsNullOrWhiteSpace(outPath))
+        {
+            Console.Error.WriteLine("ERROR|missing_out|Use --out <zip-path>");
+            return 2;
+        }
+        bool noRpc = args.Contains("--no-rpc", StringComparer.OrdinalIgnoreCase);
+        string created = SupportBundleService.CreateBundle(repo, outPath, probeRpc: !noRpc);
+        Console.WriteLine(JsonSerializer.Serialize(new { ok = true, path = created }));
+        return 0;
+    }
+
 }
