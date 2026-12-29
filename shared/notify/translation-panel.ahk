@@ -6,8 +6,8 @@
 ; WinUI 翻译面板 AHK 客户端
 ;
 ; Caps+F 把原文 / 译文发给 tools/ime-hud-winui/out/ImeHudWinUi.exe。
-; 协议只打主窗口标题 / 类名 Lat3ncyImeHudWinUi 的 WM_COPYDATA，
-; 不找面板 HWND Lat3ncyImeHudWinUiPanel。
+; 协议只打主窗口标题 / 类名 AxionBoxImeHud 的 WM_COPYDATA，
+; 不找面板 HWND AxionBoxImeHudPanel。
 ;
 ; PANEL|OPEN|<x>|<y>|<dpi>|mouse-at-hotkey|explicit|<原文>
 ; PANEL|RESULT|explicit|<译文>
@@ -18,10 +18,10 @@
 ; CLOSE 只发给已有窗口，绝不为此再拉起进程。
 ; ============================================================
 class TranslationPanel {
-    static WindowClass := "Lat3ncyImeHudWinUi"
-    static WindowTitle := "Lat3ncyImeHudWinUi"
-    static PanelClass := "Lat3ncyImeHudWinUiPanel"
-    static PanelTitle := "Lat3ncyImeHudWinUiPanel"
+    static WindowClass := "AxionBoxImeHud"
+    static WindowTitle := "AxionBoxImeHud"
+    static PanelClass := "AxionBoxImeHudPanel"
+    static PanelTitle := "AxionBoxImeHudPanel"
     static CopyDataId := 1
     static WM_COPYDATA := 0x004A
     static SMTO_ABORTIFHUNG := 0x0002

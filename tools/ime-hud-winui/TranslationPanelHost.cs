@@ -7,7 +7,7 @@ using Windows.Graphics;
 using Windows.UI.ViewManagement;
 using WinRT.Interop;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>
 /// 翻译面板独立顶层宿主。不能复用 HudHost：芯片是 NOACTIVATE + 点穿，面板要能点、能钉、能输入。
@@ -15,8 +15,8 @@ namespace Lat3ncyToolbox.ImeHudWinUi;
 /// </summary>
 internal sealed class TranslationPanelHost : IDisposable
 {
-    public const string ClassName = "Lat3ncyImeHudWinUiPanel";
-    public const string WindowTitle = "Lat3ncyImeHudWinUiPanel";
+    public const string ClassName = "AxionBoxImeHudPanel";
+    public const string WindowTitle = "AxionBoxImeHudPanel";
     const uint WorkflowMessage = 0x8000 + 76;
     IntPtr _actionOwner;
     int _actionRequest;
@@ -268,7 +268,7 @@ internal sealed class TranslationPanelHost : IDisposable
         _content.SetResult(result);
         if (_source.Ok && result.Ok)
         {
-            try { Lat3ncyToolbox.Core.Translate.TranslationHistoryService.TryRecord(_source.Text, result.Text); }
+            try { AxionBox.Core.Translate.TranslationHistoryService.TryRecord(_source.Text, result.Text); }
             catch { }
         }
         HudLog.Line("translation-result source=" + result.SourceToken
@@ -282,14 +282,14 @@ internal sealed class TranslationPanelHost : IDisposable
         if (!_source.Ok || !_result.Ok) return;
         try
         {
-            string filePath = Lat3ncyToolbox.Core.Translate.TranslationHistoryService.ExportMarkdownFile(_source.Text, _result.Text);
-            Lat3ncyToolbox.Core.SystemInfra.ShellExplorerService.RevealInExplorer(filePath);
-            Lat3ncyToolbox.Core.SystemInfra.ToastService.Show("已导出翻译对照", Path.GetFileName(filePath));
+            string filePath = AxionBox.Core.Translate.TranslationHistoryService.ExportMarkdownFile(_source.Text, _result.Text);
+            AxionBox.Core.SystemInfra.ShellExplorerService.RevealInExplorer(filePath);
+            AxionBox.Core.SystemInfra.ToastService.Show("已导出翻译对照", Path.GetFileName(filePath));
             HudLog.Line("translation-export ok=True");
         }
         catch (Exception ex)
         {
-            Lat3ncyToolbox.Core.SystemInfra.ToastService.Show("导出翻译失败", ex.GetType().Name);
+            AxionBox.Core.SystemInfra.ToastService.Show("导出翻译失败", ex.GetType().Name);
             HudLog.Line("translation-export ok=False err=" + ex.GetType().Name);
         }
     }
@@ -329,8 +329,8 @@ internal sealed class TranslationPanelHost : IDisposable
         long lastUiTick = 0;
         try
         {
-            string repo = Lat3ncyToolbox.Core.Config.RepoLocator.FindRepositoryRoot() ?? AppContext.BaseDirectory;
-            var engine = new Lat3ncyToolbox.Core.Translate.TranslationEngine(repo);
+            string repo = AxionBox.Core.Config.RepoLocator.FindRepositoryRoot() ?? AppContext.BaseDirectory;
+            var engine = new AxionBox.Core.Translate.TranslationEngine(repo);
             var (ok, text) = await Task.Run(() => engine.StreamPromptActionAsync(
                 sourceText,
                 action,

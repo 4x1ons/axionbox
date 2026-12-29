@@ -26,7 +26,7 @@ timeout_s = 4
 max_chars = 2000
 
 [cache]
-# %LOCALAPPDATA%\lat3ncy-toolbox\translate-cache\
+# %LOCALAPPDATA%\axionbox\translate-cache\
 # 缓存按「实际引擎 + 影响输出的配置」隔离，记录带格式版本。
 max_size_mb = 10
 max_files = 500

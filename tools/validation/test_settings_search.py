@@ -9,10 +9,10 @@ from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tools'))
-import toolbox_settings_search as search
-import toolbox_configuration as config
-import toolbox_controls as controls
-import toolbox_preferences as prefs
+import axionbox_settings_search as search
+import axionbox_configuration as config
+import axionbox_controls as controls
+import axionbox_preferences as prefs
 
 
 class SettingsSearchTests(unittest.TestCase):
@@ -49,7 +49,7 @@ class SettingsSearchTests(unittest.TestCase):
         self.assertTrue(all(item['page']=='translate' for item in credentials))
 
     def test_cli_is_bounded_unicode_json_with_no_action_side_effect(self):
-        run=subprocess.run([sys.executable,'-I','-S',str(ROOT/'tools/toolbox_settings_search.py')],capture_output=True,timeout=10)
+        run=subprocess.run([sys.executable,'-I','-S',str(ROOT/'tools/axionbox_settings_search.py')],capture_output=True,timeout=10)
         self.assertEqual(0,run.returncode);self.assertLess(len(run.stdout),131072)
         data=json.loads(run.stdout.decode('utf-8'));self.assertEqual('ok',data['status'])
         self.assertEqual(search.catalog()['items'],data['items'])

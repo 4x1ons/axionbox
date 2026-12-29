@@ -7,7 +7,7 @@ using Microsoft.UI.Xaml.Shapes;
 using Windows.UI.ViewManagement;
 using XamlPath = Microsoft.UI.Xaml.Shapes.Path;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>
 /// IME 芯片内容。三态都是同一套 20×20 stroke SVG，没有底线、没有副标题、不混字体。

@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <RootNamespace>Lat3ncyToolbox.PowerPolicyHost</RootNamespace>
+    <RootNamespace>AxionBox.PowerPolicyHost</RootNamespace>
     <AssemblyName>PowerPolicyHost</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="Toolbox.Core.Tests" />
+    <InternalsVisibleTo Include="AxionBox.Core.Tests" />
   </ItemGroup>
 </Project>

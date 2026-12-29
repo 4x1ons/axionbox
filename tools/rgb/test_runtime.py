@@ -62,7 +62,7 @@ class KernelLeaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
             for kind in ('writer', 'control'):
-                name = 'Local\\Lat3ncyRgbFixture-' + uuid.uuid4().hex
+                name = 'Local\\AxionBoxRgbFixture-' + uuid.uuid4().hex
                 ready, release = folder / (kind + '.ready'), folder / (kind + '.release')
                 if kind == 'writer':
                     code = '''import sys,time

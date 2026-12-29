@@ -33,7 +33,7 @@ function Get-ToolboxCaptureOptions {
             }
         }
         $options=$sections[$Mode.ToLowerInvariant()]
-        . (Join-Path $Repo 'tools\ToolboxControls.ps1')
+        . (Join-Path $Repo 'tools\AxionBoxControls.ps1')
         $result.Enabled=$options.enabled -and (Test-ToolboxModuleEnabled -Module capture -RepoRoot $Repo)
         $result.CopyToClipboard=$options.copy_to_clipboard;$result.WaitTimeoutSeconds=$options.wait_timeout_s;$result.ExtraDirectory=$options.extra_directory
         $result.NameTemplate=$options.name_template;$result.AfterAction=$options.after_action
@@ -42,7 +42,7 @@ function Get-ToolboxCaptureOptions {
 }
 function Get-ToolboxCaptureSessionPath {
     param([string]$Repo,[ValidateSet('Screenshot','Record')][string]$Mode)
-    return (Join-Path $Repo ('.toolbox-state\capture-'+$Mode.ToLowerInvariant()+'.json'))
+    return (Join-Path $Repo ('.axionbox-state\capture-'+$Mode.ToLowerInvariant()+'.json'))
 }
 function Invoke-ToolboxCaptureCommit {
     param([string]$Repo,[scriptblock]$Operation)
@@ -111,7 +111,7 @@ function Set-ToolboxCaptureResult {
         $safeFile=if($FilePath.Length -le 1024 -and $FilePath -notmatch '[\r\n]'){$FilePath}else{''}
         $safeExtra=if($ExtraPath.Length -le 1024 -and $ExtraPath -notmatch '[\r\n]'){$ExtraPath}else{''}
         $result=@{version=1;id=$SessionId;mode=$Mode;state=$State;reason=$Reason;clipboard=$Clipboard;extra_copy=$ExtraCopy;updated_utc=[DateTime]::UtcNow.ToString('o');file_path=$safeFile;extra_path=$safeExtra}
-        $path=Join-Path $Repo ('.toolbox-state\capture-result-'+$Mode.ToLowerInvariant()+'.json')
+        $path=Join-Path $Repo ('.axionbox-state\capture-result-'+$Mode.ToLowerInvariant()+'.json')
         $temporary=$path+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
         try{[IO.File]::WriteAllText($temporary,($result|ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false));Move-Item -LiteralPath $temporary -Destination $path -Force}
         finally{if([IO.File]::Exists($temporary)){[IO.File]::Delete($temporary)}}
@@ -126,7 +126,7 @@ function Start-ToolboxCaptureWatcher {
     param([string]$Repo,[ValidateSet('Screenshot','Record')][string]$Mode,[string]$SessionId)
     # Only fixed executable/mode and a validated GUID enter the command line.
     if($SessionId -cnotmatch '^[0-9a-f]{32}$'){throw 'capture-session-id'}
-    $cliExe=Join-Path $Repo 'out\toolbox-cli.exe'
+    $cliExe=Join-Path $Repo 'out\axionbox-cli.exe'
     $info=[Diagnostics.ProcessStartInfo]::new()
     if(Test-Path -LiteralPath $cliExe -PathType Leaf){
         $info.FileName=$cliExe

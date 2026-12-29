@@ -2,7 +2,7 @@
 #SingleInstance Force
 #Warn VarUnset, StdOut
 #Include ..\..\ahk\main.ahk
-global panelEvidence := A_Args.Length >= 2 ? A_Args[2] : A_Temp "\lat3ncy-text-workflow.log"
+global panelEvidence := A_Args.Length >= 2 ? A_Args[2] : A_Temp "\axionbox-text-workflow.log"
 OnError (e, mode) => (FileAppend("error=" e.Message "`n", panelEvidence), ExitApp(1))
 class PanelProbeSpeaker {
     static Generation := 0

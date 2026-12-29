@@ -13,8 +13,8 @@
 ;   - LastAnchorSource / LastAnchorReal 记录真实来源，日志写 anchor-source；
 ;   - 只有真的拿到光标才启动跟随进程（FollowAnchor）。
 class ImeHud {
-    static WindowClass := "Lat3ncyImeHudWinUi"
-    static WindowTitle := "Lat3ncyImeHudWinUi"
+    static WindowClass := "AxionBoxImeHud"
+    static WindowTitle := "AxionBoxImeHud"
     static ProcessName := "ImeHudWinUi.exe"
     static CopyDataId := 1
     static MessageTimeout := 600
@@ -160,7 +160,7 @@ class ImeHud {
             command .= " --hwnd " targetHwnd
         if (extraArgs != "")
             command .= " " extraArgs
-        outputFile := A_Temp "\lat3ncy-anchor-" A_TickCount "-" Random(1000, 9999) ".txt"
+        outputFile := A_Temp "\axionbox-anchor-" A_TickCount "-" Random(1000, 9999) ".txt"
         output := ""
         exitCode := 1
         try {
@@ -265,7 +265,7 @@ class ImeHud {
         if (exe = "" || !FileExist(exe))
             return false
 
-        outputFile := A_Temp "\lat3ncy-follow-" DllCall("GetCurrentProcessId") ".txt"
+        outputFile := A_Temp "\axionbox-follow-" DllCall("GetCurrentProcessId") ".txt"
         command := Format(
             '"{1}" --ar --watch --hwnd {2} --interval {3} --duration {4}',
             exe,
@@ -323,7 +323,7 @@ class ImeHud {
     }
 
     static CaretServerFile() {
-        return A_Temp "\lat3ncy-uia-serve-" DllCall("GetCurrentProcessId") ".txt"
+        return A_Temp "\axionbox-uia-serve-" DllCall("GetCurrentProcessId") ".txt"
     }
 
     static EnsureCaretServer() {
@@ -345,7 +345,7 @@ class ImeHud {
         try FileDelete(outputFile)
         ; stdout 必须重定向到另一个文件：Run 的 stdoutFile 会被子进程一直持有，
         ; 用它当数据文件的话，AHK 这边读这个文件会拿到"被占用"。
-        stdoutFile := A_Temp "\lat3ncy-uia-serve-stdout-" DllCall("GetCurrentProcessId") ".txt"
+        stdoutFile := A_Temp "\axionbox-uia-serve-stdout-" DllCall("GetCurrentProcessId") ".txt"
         try FileDelete(stdoutFile)
         ; -OwnerPid：AHK 退出后助手必须自己退。否则每次重载都会留下一个跑满
         ; 12 小时、每 180ms 轮询一次 UIA 的孤儿 PowerShell（旧实例的 out 文件还没人读）。
@@ -445,7 +445,7 @@ class ImeHud {
         if (helper = "" || !FileExist(helper))
             return false
 
-        outputFile := A_Temp "\lat3ncy-uia-" DllCall("GetCurrentProcessId") ".txt"
+        outputFile := A_Temp "\axionbox-uia-" DllCall("GetCurrentProcessId") ".txt"
         command := Format(
             'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{1}" -Hwnd {2} -Watch -IntervalMs {3} -DurationMs {4}',
             helper,

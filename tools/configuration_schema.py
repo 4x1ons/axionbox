@@ -28,7 +28,7 @@ MODULES = {
         field('commands.connect_rdp', '连接 RDP', True, help='从本地 resources/rdp/profiles.toml 启动配置的远程桌面主机。'),
         field('maintenance.restart_autohotkey', '重启工具箱', True, help='允许从 Raycast 手动重启 AHK/HUD；保存此项不会重启。'),
         field('maintenance.reload_ime_hud', '重建界面与定位器', True, help='需同时启用“重启工具箱”；保存此项不会编译或停止进程。'),
-        field('maintenance.deploy_toolbox', '一键构建并上线', True, help='运行 Build-Toolbox.ps1 -DeployWinUi；仅电源组件哈希变化时才弹一次 UAC。'),
+        field('maintenance.deploy_axionbox', '一键构建并上线', True, help='运行 Build-AxionBox.ps1 -DeployWinUi；仅电源组件哈希变化时才弹一次 UAC。'),
         field('maintenance.diagnose_ime_hud_anchor', '诊断光标定位', True, help='默认只读；命令的 Restart 参数仍是单独的显式操作。'),
         field('maintenance.fix_rdp_clipboard_prompt', '远程桌面剪贴板修复入口', True, help='仅控制命令是否可用，不修改系统策略或触发提权。'),
         field('maintenance.upgrade_packages', '升级系统软件（Scoop / Winget）', True, help='从 Raycast 检查或升级 Scoop 与 Winget 软件包，并自动清理 Scoop 旧版本与缓存。'),
@@ -137,7 +137,7 @@ MODULES = {
     'power': dict(title='电源与唤醒', path='tools/power-policy/config.toml',
         effect='保存后由后台电源守护自动热生效（未运行时可点左侧「重载」或重启任务）；命令行显式参数仍优先。', fields=[
         field('general.interval_seconds', '检查间隔（秒）', 1, minimum=1, maximum=60),
-        field('general.task_name', '任务名前缀', 'PowerPolicy', help='不能为空，不含路径分隔符或 Windows 文件名保留字符。'),
+        field('general.task_name', '任务名前缀', 'AxionBox-PowerPolicy', help='不能为空，不含路径分隔符或 Windows 文件名保留字符。'),
         *[field(f'power.{supply}_{mode}_seconds', f'{label} · {action}（秒，0 永不）', default, minimum=0, maximum=86400)
           for supply, label in [('ac', '插电'), ('dc', '电池')]
           for mode, action, default in [('standby', '睡眠', 0 if supply == 'ac' else 1800),

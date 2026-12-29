@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>
 /// Event-driven in-process caret tracker embedded directly inside ImeHudWinUi.

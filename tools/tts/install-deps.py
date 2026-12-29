@@ -3,7 +3,7 @@
 # @raycast.title Install TTS Dependencies
 # @raycast.mode compact
 # @raycast.platform windows
-# @raycast.packageName Lat3ncy Toolbox
+# @raycast.packageName AxionBox
 # @raycast.description Install the locked TTS environment; --check only validates
 """Create/check the module-owned environment. Never installs into global Python."""
 from __future__ import annotations

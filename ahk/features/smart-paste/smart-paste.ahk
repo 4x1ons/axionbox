@@ -261,8 +261,8 @@ class SmartPaste {
     }
 
     static SaveClipboardImage(destination) {
-        ; 优先使用原生 .NET 10 toolbox-cli.exe（~30ms，零 PowerShell 冷启动）。
-        cliExe := A_ScriptDir "\..\out\toolbox-cli.exe"
+        ; 优先使用原生 .NET 10 axionbox-cli.exe（~30ms，零 PowerShell 冷启动）。
+        cliExe := A_ScriptDir "\..\out\axionbox-cli.exe"
         if FileExist(cliExe) {
             fileName := "clipboard-" FormatTime(, "yyyyMMdd-HHmmss") "-" SubStr(this.NewGuid(), 1, 6) ".png"
             outPath := RTrim(destination, "\") "\" fileName

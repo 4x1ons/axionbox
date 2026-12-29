@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import translate as tr
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-TMP_ROOT = REPO_ROOT / ".lat3ncy-tools-tmp"
+TMP_ROOT = REPO_ROOT / ".axionbox-tools-tmp"
 
 
 class TranslateTestBase(unittest.TestCase):
@@ -34,7 +34,7 @@ class TranslateTestBase(unittest.TestCase):
 
     @staticmethod
     def _make_workspace_temp_dir() -> Path:
-        """优先在仓库 .lat3ncy-tools-tmp 下建目录，避免依赖 TEMP 可写。"""
+        """优先在仓库 .axionbox-tools-tmp 下建目录，避免依赖 TEMP 可写。"""
         try:
             TMP_ROOT.mkdir(parents=True, exist_ok=True)
         except OSError:
@@ -79,7 +79,7 @@ class TranslateTestBase(unittest.TestCase):
         # 清空可能存在于进程环境里的凭证，避免用真实密钥。
         self._env = mock.patch.dict(
             os.environ,
-            {**{name: "" for name in tr.CREDENTIAL_ENV_NAMES}, "LAT3NCY_DISABLE_DPAPI_VAULT": "1"},
+            {**{name: "" for name in tr.CREDENTIAL_ENV_NAMES}, "AXIONBOX_DISABLE_DPAPI_VAULT": "1"},
             clear=False,
         )
         self._env.start()

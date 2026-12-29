@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 internal sealed record SettingsDiagnosticRow(string Id, string Label, string State, string Guidance, int Mismatches, bool Passed);
 

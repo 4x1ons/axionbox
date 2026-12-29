@@ -1,5 +1,5 @@
 # Raycast entry availability and shared script options. Feature options remain in their existing files.
-# toolbox-settings.ps1 always remains available.
+# axionbox-settings.ps1 always remains available.
 [general]
 enabled = true
 
@@ -16,7 +16,7 @@ connect_rdp = true
 [maintenance]
 restart_autohotkey = true
 reload_ime_hud = true
-deploy_toolbox = true
+deploy_axionbox = true
 diagnose_ime_hud_anchor = true
 fix_rdp_clipboard_prompt = true
 upgrade_packages = true

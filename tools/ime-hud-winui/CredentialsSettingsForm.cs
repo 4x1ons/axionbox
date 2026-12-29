@@ -1,11 +1,11 @@
 using System.Text.Json;
-using Lat3ncyToolbox.Core.Config;
-using Lat3ncyToolbox.Core.Translate;
+using AxionBox.Core.Config;
+using AxionBox.Core.Translate;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>Write-only inputs: persisted credentials never enter this process.</summary>
 internal sealed class CredentialsSettingsForm

@@ -1,8 +1,8 @@
 using System.Runtime.InteropServices;
-using Lat3ncyToolbox.Core.Config;
-using Lat3ncyToolbox.Core.Theme;
+using AxionBox.Core.Config;
+using AxionBox.Core.Theme;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>
 /// Scheme A hosted Theme Scheduler running inside the resident ImeHudWinUi process.

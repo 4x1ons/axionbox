@@ -8,7 +8,7 @@
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot '_lib\settings.ps1')
 if(-not(Test-ToolboxRaycastCommandEnabled -Command 'screenshot-translate')){exit 0}
-. (Join-Path $PSScriptRoot '..\startup\ToolboxProcess.ps1')
+. (Join-Path $PSScriptRoot '..\startup\AxionBoxProcess.ps1')
 . (Join-Path $PSScriptRoot '_lib\notify.ps1')
 try {
     Add-Type @'
@@ -20,7 +20,7 @@ public static class ToolboxTextCommand {
 }
 '@
     $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-    $title='Lat3ncyToolboxText-'+(Get-ToolboxInstanceHash $repo)
+    $title='AxionBoxText-'+(Get-ToolboxInstanceHash $repo)
     $window=[ToolboxTextCommand]::FindWindow('AutoHotkeyGUI',$title)
     if($window -eq [IntPtr]::Zero -or -not [ToolboxTextCommand]::Post($window,(0x8000+76),[IntPtr]::Zero,[IntPtr]::Zero)) {
         throw 'Reload or start this toolbox before using Screenshot Translate'

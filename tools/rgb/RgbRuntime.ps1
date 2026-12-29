@@ -1,5 +1,5 @@
 # Read-only RGB ownership and serialized control operations. ASCII for PS 5.1.
-. (Join-Path $PSScriptRoot '..\startup\ToolboxProcess.ps1')
+. (Join-Path $PSScriptRoot '..\startup\AxionBoxProcess.ps1')
 
 function Get-RgbValue($Object,[string]$Name) {
     if($null -eq $Object){return $null}
@@ -13,11 +13,11 @@ function ConvertTo-RgbPath([string]$Path) {
 }
 function Get-RgbArguments([string]$CommandLine) {
     if(-not $CommandLine -or $CommandLine.Length -gt 32768){throw 'rgb-command-unavailable'}
-    if(-not ('Lat3ncyRgbArguments' -as [type])){
+    if(-not ('AxionBoxRgbArguments' -as [type])){
         Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
-public static class Lat3ncyRgbArguments {
+public static class AxionBoxRgbArguments {
  [DllImport("shell32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern IntPtr CommandLineToArgvW(string value,out int count);
  [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr value);
  public static string[] Split(string value) {
@@ -33,7 +33,7 @@ public static class Lat3ncyRgbArguments {
 }
 '@
     }
-    return [Lat3ncyRgbArguments]::Split($CommandLine)
+    return [AxionBoxRgbArguments]::Split($CommandLine)
 }
 function Get-RgbPythonScript([string[]]$Arguments) {
     for($i=1;$i -lt $Arguments.Count;$i++){
@@ -69,8 +69,8 @@ function Get-RgbProcessSnapshot {
     $owned=[Collections.Generic.List[object]]::new();$foreign=$false;$unknown=$false
     $root=ConvertTo-RgbPath $RgbRoot;$scriptPath=ConvertTo-RgbPath (Join-Path $RgbRoot 'ambient.py')
     $repoRoot=Split-Path (Split-Path $RgbRoot -Parent) -Parent
-    $nativeBg=ConvertTo-RgbPath (Join-Path $repoRoot 'out\toolbox-bg.exe')
-    $nativeCli=ConvertTo-RgbPath (Join-Path $repoRoot 'out\toolbox-cli.exe')
+    $nativeBg=ConvertTo-RgbPath (Join-Path $repoRoot 'out\axionbox-bg.exe')
+    $nativeCli=ConvertTo-RgbPath (Join-Path $repoRoot 'out\axionbox-cli.exe')
     $startPath=ConvertTo-RgbPath (Join-Path $RgbRoot 'Start-Ambient.ps1')
     $dist=$root+'\dist\'
     try {$all=@(& $ProcessProvider)}catch{return [pscustomobject]@{Status='unknown';Processes=@()}}
@@ -101,12 +101,12 @@ function Get-RgbProcessSnapshot {
                     }
                 }
                 $role='hi75'
-            }elseif($name -ieq 'toolbox-bg.exe'){
+            }elseif($name -ieq 'axionbox-bg.exe'){
                 $arguments=@(Get-RgbArguments ([string](Get-RgbValue $process 'CommandLine')))
                 if($arguments.Count -lt 2 -or $arguments[1] -ine 'rgb-ambient'){continue}
                 $exePath=ConvertTo-RgbPath ([string](Get-RgbValue $process 'ExecutablePath'))
                 $mine=($exePath -ceq $nativeBg);$role='ambient'
-            }elseif($name -ieq 'toolbox-cli.exe'){
+            }elseif($name -ieq 'axionbox-cli.exe'){
                 $arguments=@(Get-RgbArguments ([string](Get-RgbValue $process 'CommandLine')))
                 if($arguments.Count -lt 3 -or $arguments[1] -ine 'rgb'){continue}
                 $sub=$arguments[2].ToLowerInvariant()
@@ -149,7 +149,7 @@ function Assert-RgbSnapshot {
         @($Snapshot.Processes | Where-Object {$_.Role -eq 'ambient'}).Count -eq 0){throw 'rgb-helper-busy'}
 }
 function Enter-RgbOperation {
-    param([string]$Name='Global\Lat3ncyRgbControl-v1')
+    param([string]$Name='Global\AxionBox-RgbControl-v1')
     $mutex=[Threading.Mutex]::new($false,$Name);$owned=$false
     try {
         try {$owned=$mutex.WaitOne(0)}catch [Threading.AbandonedMutexException]{$owned=$true}
@@ -163,7 +163,7 @@ function Get-RgbQuitFlag([string]$RgbRoot) {
     try {$hash=$sha.ComputeHash([Text.Encoding]::UTF8.GetBytes((ConvertTo-RgbPath $RgbRoot)))}finally{$sha.Dispose()}
     $scope=-join ($hash | ForEach-Object {$_.ToString('x2')})
     $base=$env:LOCALAPPDATA;if(-not $base){$base=[Environment]::GetFolderPath('LocalApplicationData')}
-    return Join-Path (Join-Path $base 'lat3ncy-toolbox') ('rgb-quit-'+$scope.Substring(0,24)+'.flag')
+    return Join-Path (Join-Path $base 'axionbox') ('rgb-quit-'+$scope.Substring(0,24)+'.flag')
 }
 function Write-RgbQuitRequest([string]$Path,$Snapshot) {
     $targets=@($Snapshot.Processes | Where-Object {$_.Role -in @('ambient','once','observer')} |
@@ -189,21 +189,21 @@ function Clear-RgbQuitRequest([string]$Path,[string]$Id) {
 }
 function Get-RgbOwnedTask {
     param([string]$RgbRoot,[scriptblock]$TaskProvider)
-    if(-not $TaskProvider){$TaskProvider={@(Get-ScheduledTask -ErrorAction Stop | Where-Object {$_.TaskName -eq 'RGB-Ambient' -and $_.TaskPath -eq '\'})}}
+    if(-not $TaskProvider){$TaskProvider={@(Get-ScheduledTask -ErrorAction Stop | Where-Object {$_.TaskName -eq 'AxionBox-RgbAmbient' -and $_.TaskPath -eq '\'})}}
     try{$tasks=@(& $TaskProvider | Where-Object {$null -ne $_})}catch{throw 'rgb-task-unavailable'}
     if($tasks.Count -eq 0){return $null}
     if($tasks.Count -ne 1){throw 'rgb-task-owner'}
     $task=$tasks[0]
-    if($task.TaskName -ne 'RGB-Ambient' -or $task.TaskPath -ne '\' -or @($task.Actions).Count -ne 1){throw 'rgb-task-owner'}
+    if($task.TaskName -ne 'AxionBox-RgbAmbient' -or $task.TaskPath -ne '\' -or @($task.Actions).Count -ne 1){throw 'rgb-task-owner'}
     $action=$task.Actions[0];$exe=[IO.Path]::GetFileName($action.Execute)
     $arguments=@(Get-RgbArguments ('"'+$action.Execute+'" '+$action.Arguments))
     $repoRoot=Split-Path (Split-Path $RgbRoot -Parent) -Parent
-    $nativeBg=ConvertTo-RgbPath (Join-Path $repoRoot 'out\toolbox-bg.exe')
+    $nativeBg=ConvertTo-RgbPath (Join-Path $repoRoot 'out\axionbox-bg.exe')
     if($exe -imatch '^pythonw?\.exe$'){
         if($arguments.Count -ne 3 -or $arguments[1] -cne '-u' -or
             (ConvertTo-RgbPath $arguments[2]) -cne (ConvertTo-RgbPath (Join-Path $RgbRoot 'ambient.py')) -or
             (ConvertTo-RgbPath $action.WorkingDirectory) -cne (ConvertTo-RgbPath $RgbRoot)){throw 'rgb-task-owner'}
-    }elseif($exe -ieq 'toolbox-bg.exe'){
+    }elseif($exe -ieq 'axionbox-bg.exe'){
         if($arguments.Count -ne 2 -or $arguments[1] -cne 'rgb-ambient' -or
             (ConvertTo-RgbPath $action.Execute) -cne $nativeBg -or
             (ConvertTo-RgbPath $action.WorkingDirectory) -cne (ConvertTo-RgbPath $repoRoot)){throw 'rgb-task-owner'}
@@ -264,7 +264,7 @@ function Restart-RgbOwnedTask([string]$RgbRoot) {
     $task=Get-RgbOwnedTask $RgbRoot
     if(-not $task -or [string]$task.State -eq 'Running'){throw 'rgb-task-not-stopped'}
     Assert-RgbSnapshot (Get-RgbProcessSnapshot $RgbRoot) Start
-    Start-ScheduledTask -TaskName 'RGB-Ambient' -TaskPath '\' -ErrorAction Stop
+    Start-ScheduledTask -TaskName 'AxionBox-RgbAmbient' -TaskPath '\' -ErrorAction Stop
     Start-Sleep -Seconds 2
     $task=Get-RgbOwnedTask $RgbRoot
     if(-not $task -or [string]$task.State -ne 'Running'){throw 'rgb-task-not-running'}

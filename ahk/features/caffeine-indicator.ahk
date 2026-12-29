@@ -226,7 +226,7 @@ class CaffeineIndicator {
     ; ---------------- 诊断 ----------------
     static Log(msg) {
         try {
-            p := EnvGet("TEMP") "\lat3ncy-caffeine-tray.log"
+            p := EnvGet("TEMP") "\axionbox-caffeine-tray.log"
             FileAppend Format("[{1}] {2}`n", FormatTime(, "yyyy-MM-dd HH:mm:ss"), msg), p, "UTF-8"
         }
     }

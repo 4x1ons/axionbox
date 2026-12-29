@@ -22,7 +22,7 @@ if(-not(Test-ToolboxRaycastCommandEnabled -Command 'upgrade-packages')){exit 0}
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
-$upgradeLogDir = Join-Path $env:LOCALAPPDATA 'lat3ncy-toolbox'
+$upgradeLogDir = Join-Path $env:LOCALAPPDATA 'axionbox'
 $upgradeLogFile = Join-Path $upgradeLogDir 'package-upgrade.log'
 
 try {

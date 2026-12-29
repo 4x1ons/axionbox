@@ -12,10 +12,10 @@
 ; ============================================================
 
 class ToggleDotfiles {
-    ; 状态文件：%LOCALAPPDATA%\lat3ncy-toolbox\dotfiles-state.ini
+    ; 状态文件：%LOCALAPPDATA%\axionbox\dotfiles-state.ini
     ; 每个文件夹一节：
     ;   names=.git|.gitignore     ; 本工具正在管理、可恢复显示的点文件
-    static StateFile := EnvGet("LOCALAPPDATA") "\lat3ncy-toolbox\dotfiles-state.ini"
+    static StateFile := EnvGet("LOCALAPPDATA") "\axionbox\dotfiles-state.ini"
 
     ; 纯逻辑：有 names 记录则恢复，否则隐藏。供测试断言，不碰文件系统。
     static Action(stateExists) {

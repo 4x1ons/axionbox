@@ -16,10 +16,10 @@
   - WinRT 本地离线：`winsdk`；未安装或合成失败时，该片段走 SAPI 兜底朗读。
   - Edge 在线 Neural：`edge-tts`；未安装或合成失败时，该片段走 SAPI 兜底朗读。
     经过真实合成验证的版本为 `edge-tts==7.3.1`；7.2.8 在当前服务返回 HTTP 403。
-- Windows 上 `python tools/tts/install-deps.py` 默认在 `%LOCALAPPDATA%\lat3ncy-toolbox\tts-runtimes\<module-key>` 创建独立环境，按 `requirements.lock` 的版本及 SHA-256 安装，不安装到全局 Python。key 与 AHK 共用规范化模块路径的 UTF-8 FNV-1a；owner 标记防止路径碰撞，依赖校验完成后才原子发布 ready 标记。`--check` 只读检查当前环境，未就绪返回非零。
+- Windows 上 `python tools/tts/install-deps.py` 默认在 `%LOCALAPPDATA%\axionbox\tts-runtimes\<module-key>` 创建独立环境，按 `requirements.lock` 的版本及 SHA-256 安装，不安装到全局 Python。key 与 AHK 共用规范化模块路径的 UTF-8 FNV-1a；owner 标记防止路径碰撞，依赖校验完成后才原子发布 ready 标记。`--check` 只读检查当前环境，未就绪返回非零。
 - AHK 优先选择归属匹配且已就绪的用户目录 `Scripts\pythonw.exe`；否则依次使用原模块 `.venv` 和原有全局解释器解析。原 `.venv` 保留；`--location repo` / `--check --location repo` 可维护旧环境。安装失败会撤销新环境的 ready 标记，不让半成品替换旧宿主。
 - 新位置使用用户目录的正常继承权限，不修改仓库或解释器 ACL、不提权。本机新环境实测为 medium/RID 8192；已有仓库内 low/RID 4096 的解释器标签保持原样。
-- 缓存优先使用 `%LOCALAPPDATA%\lat3ncy-toolbox\tts-cache`；实际写入探针失败时使用本模块 `.cache`。两处都使用原有 LRU 上限，均不调整系统 ACL 或提权。
+- 缓存优先使用 `%LOCALAPPDATA%\axionbox\tts-cache`；实际写入探针失败时使用本模块 `.cache`。两处都使用原有 LRU 上限，均不调整系统 ACL 或提权。
 
 `auto` 的本地音色路径依次尝试 WinRT、SAPI 文件合成，均失败后才使用 Edge 在线音色（中文 Xiaoxiao、英文 Aria），因此失败回退会发送待朗读文本到语音服务。该行为已于 2026-11-20 获用户明确授权。显式 `engine = "winrt"` 保持离线，不启用在线回退；显式 Neural 音色仍直接走在线引擎。
 

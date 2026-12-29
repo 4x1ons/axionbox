@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lat3ncy TTS Player & Language Segmenter.
+"""AxionBox TTS Player & Language Segmenter.
 
 获取输入文本，按中英文语境智能切片，通过 WinRT 本地 OneCore 引擎或 Edge Neural TTS 并发流水线合成并即时播放。
 支持全并发请求、流水线即时播放（首段就绪即播）、SHA256 多维缓存、LRU 容量管理与 Windows SAPI 本地兜底。
@@ -57,9 +57,9 @@ def _logger_name_for(log_path: str) -> str:
     """默认日志沿用固定名称；其它路径用内容无关的短哈希，避免多个测试日志串台。"""
     normalized = os.path.normcase(os.path.abspath(log_path))
     if normalized == os.path.normcase(os.path.abspath(LOG_FILE)):
-        return "lat3ncy_tts"
+        return "axionbox_tts"
     digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:12]
-    return f"lat3ncy_tts.{digest}"
+    return f"axionbox_tts.{digest}"
 
 
 def build_logger(log_path: str | None = None, *, stream: Any = None) -> logging.Logger:
@@ -306,7 +306,7 @@ def get_default_cache_dir() -> str:
     local_app_data = os.environ.get(
         "LOCALAPPDATA", os.path.expanduser("~\\AppData\\Local")
     )
-    candidates = [os.path.join(local_app_data, "lat3ncy-toolbox", "tts-cache"),
+    candidates = [os.path.join(local_app_data, "axionbox", "tts-cache"),
                   os.path.join(os.path.dirname(os.path.abspath(__file__)), ".cache")]
     for cache_dir in candidates:
         probe = os.path.join(cache_dir, ".write-probe-" + uuid.uuid4().hex)
@@ -378,7 +378,7 @@ def load_config(config_path: str | None = None) -> dict:
             log_error(get_logger(), "加载配置文件失败，使用默认配置", e)
 
     # Only allowlisted non-secret preferences overlay the default module TOML.
-    from toolbox_preferences import PreferenceError, apply_overlay
+    from axionbox_preferences import PreferenceError, apply_overlay
     try:
         default_config = apply_overlay("tts", default_config, config_path)
     except PreferenceError as e:
@@ -922,7 +922,7 @@ def sherpa_worker_state_path(model_dir: str | None = None) -> str:
     """计算本仓库专属的 sherpa_worker 状态发现文件路径。"""
     base = os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()
     key = hashlib.sha256(os.path.abspath(model_dir or os.path.dirname(__file__)).lower().encode("utf-8")).hexdigest()[:16]
-    return os.path.join(base, "lat3ncy-toolbox", f"sherpa-worker-{key}.json")
+    return os.path.join(base, "axionbox", f"sherpa-worker-{key}.json")
 
 
 def _send_sherpa_worker_request(state_file: str, payload: dict, connect_timeout: float = 0.15, read_timeout: float = 15.0) -> dict | None:
@@ -1157,7 +1157,7 @@ def play_audio_file(file_path: str) -> bool:
         return False
 
     winmm = ctypes.windll.winmm
-    alias = f"lat3ncy_tts_{os.getpid()}"
+    alias = f"axionbox_tts_{os.getpid()}"
     full_path = os.path.abspath(file_path)
 
     winmm.mciSendStringW(f"close {alias}", None, 0, None)
@@ -1189,7 +1189,7 @@ async def main_async() -> None:
     logger = get_logger()
     logger.info("=== TTS Player 启动 ===")
 
-    parser = argparse.ArgumentParser(description="Lat3ncy TTS Player")
+    parser = argparse.ArgumentParser(description="AxionBox TTS Player")
     parser.add_argument("--text", type=str, default="", help="要朗读的文本")
     parser.add_argument("--input-file", type=str, default="", help="包含要朗读文本的文件路径")
     parser.add_argument("--config", type=str, default=None, help="配置文件路径")
@@ -1205,7 +1205,7 @@ async def main_async() -> None:
 
 
 async def run_pipeline(args) -> None:
-    from toolbox_controls import module_enabled
+    from axionbox_controls import module_enabled
     if not module_enabled('tts', args.config):
         raise TaskFailure('cancelled', 'TTS feature is disabled')
     logger = get_logger()
@@ -1382,7 +1382,7 @@ def run_self_test() -> int:
     failed = 0
     previous_log_path = _DEFAULT_LOG_PATH
     previous_log_text = _LOG_TEXT_ENABLED
-    self_test_log_dir = _create_temp_dir("lat3ncy-tts-selftest-log-")
+    self_test_log_dir = _create_temp_dir("axionbox-tts-selftest-log-")
     self_test_logger = configure_logging(
         os.path.join(self_test_log_dir, "tts.log"), log_text=False
     )
@@ -1394,13 +1394,13 @@ def run_self_test() -> int:
             failed += 1
 
     try:
-        cfg = load_config(os.path.join(tempfile.gettempdir(), "lat3ncy-missing-tts.toml"))
+        cfg = load_config(os.path.join(tempfile.gettempdir(), "axionbox-missing-tts.toml"))
         check(cfg["zh_voice"] == "Microsoft Yaoyao", "default zh_voice")
         check(cfg["en_voice"] == "Microsoft Zira", "default en_voice")
         check(1 <= int(cfg["concurrency"]) <= 10, "default concurrency range")
         check(cfg["log_text"] is False, "default log_text false")
 
-        tmp = _create_temp_dir("lat3ncy-tts-selftest-data-")
+        tmp = _create_temp_dir("axionbox-tts-selftest-data-")
         try:
             bad = os.path.join(tmp, "bad.toml")
             with open(bad, "w", encoding="utf-8") as handle:

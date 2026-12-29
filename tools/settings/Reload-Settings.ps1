@@ -3,13 +3,13 @@ param([Parameter(Mandatory=$true)][ValidatePattern('^[0-9a-f]{32}$')][string]$Re
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ReloadSupport.ps1')
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-. (Join-Path $repo 'tools\ToolboxControls.ps1')
-$state = Join-Path $repo '.toolbox-state'
+. (Join-Path $repo 'tools\AxionBoxControls.ps1')
+$state = Join-Path $repo '.axionbox-state'
 $requestPath = Join-Path $state 'reload-request.json'
 $resultPath = Join-Path $state 'reload-result.json'
 $sha=[Security.Cryptography.SHA256]::Create()
 try{$scope=[BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes([IO.Path]::GetFullPath($repo).ToLowerInvariant()))).Replace('-','')}finally{$sha.Dispose()}
-$mutex = [Threading.Mutex]::new($false,('Local\lat3ncy-settings-reload-'+$scope))
+$mutex = [Threading.Mutex]::new($false,('Local\axionbox-settings-reload-'+$scope))
 $owned=$false
 try {
     try { $owned=$mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $owned=$true }
@@ -43,7 +43,7 @@ try {
             switch ($action) {
                 power {
                     $hotReloaded = $false
-                    $statusPath = Join-Path (Join-Path $env:LOCALAPPDATA 'lat3ncy-toolbox') 'power-policy-status.json'
+                    $statusPath = Join-Path (Join-Path $env:LOCALAPPDATA 'axionbox') 'power-policy-status.json'
                     if (Test-Path -LiteralPath $statusPath) {
                         $normRepo = [IO.Path]::GetFullPath($repo).TrimEnd('\', '/').ToLowerInvariant()
                         for ($i = 0; $i -lt 20; $i++) {
@@ -62,13 +62,13 @@ try {
                         }
                     }
                     if (-not $hotReloaded) {
-                        Stop-ScheduledTask -TaskName 'PowerPolicy' -ErrorAction SilentlyContinue
+                        Stop-ScheduledTask -TaskName 'AxionBox-PowerPolicy' -ErrorAction SilentlyContinue
                         Start-Sleep -Milliseconds 300
-                        Start-ScheduledTask -TaskName 'PowerPolicy' -ErrorAction Stop
+                        Start-ScheduledTask -TaskName 'AxionBox-PowerPolicy' -ErrorAction Stop
                     }
                 }
                 theme {
-                    $cli = Join-Path $repo 'out\toolbox-cli.exe'
+                    $cli = Join-Path $repo 'out\axionbox-cli.exe'
                     if (-not (Test-Path -LiteralPath $cli)) { throw 'reload-cli-missing' }
                     & $cli theme reload --repo $repo | Out-Null
                     if ($LASTEXITCODE -ne 0) { throw 'reload-theme-failed' }

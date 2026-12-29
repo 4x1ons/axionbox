@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 internal sealed class CaptureActivitySettingsForm
 {
@@ -81,8 +81,8 @@ internal sealed class CaptureActivitySettingsForm
         source.IsEnabled = false;
         try
         {
-            string repo = Lat3ncyToolbox.Core.Config.RepoLocator.FindRepositoryRoot() ?? AppContext.BaseDirectory;
-            string? path = Lat3ncyToolbox.Core.Ops.CaptureActivityService.TryGetLatestScreenshotPath(repo);
+            string repo = AxionBox.Core.Config.RepoLocator.FindRepositoryRoot() ?? AppContext.BaseDirectory;
+            string? path = AxionBox.Core.Ops.CaptureActivityService.TryGetLatestScreenshotPath(repo);
             if (string.IsNullOrEmpty(path) || !File.Exists(path))
             {
                 _summary.Text = "未找到可用的最近截图文件。";
@@ -102,7 +102,7 @@ internal sealed class CaptureActivitySettingsForm
                 string ext = Path.GetExtension(path).ToLowerInvariant();
                 string mime = ext is ".jpg" or ".jpeg" ? "image/jpeg" : "image/png";
                 byte[] bytes = await File.ReadAllBytesAsync(path, cts.Token);
-                var engine = new Lat3ncyToolbox.Core.Translate.TranslationEngine(repo);
+                var engine = new AxionBox.Core.Translate.TranslationEngine(repo);
                 return await engine.AnalyzeImageStreamAsync(bytes, mime, "", partial =>
                 {
                     Root.DispatcherQueue.TryEnqueue(() => outputBox.Text = partial);

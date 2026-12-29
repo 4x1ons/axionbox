@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 
-namespace Lat3ncyToolbox.PowerPolicyHost;
+namespace AxionBox.PowerPolicyHost;
 
 /// <summary>
 /// Thread-safe Win32 Power Setting Notification, PowerRequest, and PowrProf scheme read/write interop.

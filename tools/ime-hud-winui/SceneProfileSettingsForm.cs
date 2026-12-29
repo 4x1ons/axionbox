@@ -1,10 +1,10 @@
 using System.Text.Json;
-using Lat3ncyToolbox.Core.Config;
-using Lat3ncyToolbox.Core.Ops;
+using AxionBox.Core.Config;
+using AxionBox.Core.Ops;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>One-click Scene Profiles card (Work / Presentation / Gaming + Restore) on the General page.</summary>
 internal sealed class SceneProfileSettingsForm

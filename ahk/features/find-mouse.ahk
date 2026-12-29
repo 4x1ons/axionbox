@@ -4,7 +4,7 @@
 ; 摇动检测与光标缩放全部由常驻、DPI 感知的 C# 辅助进程（cursor-size.exe）完成：
 ;   - 通过隐藏消息窗口注册 Raw Input（WM_INPUT + RIDEV_INPUTSINK，含鼠标与 Precision Touchpad HID），
 ;     不会被 Win11 静默卸载，光标贴在屏幕边缘也能收到相对位移；
-;   - 运行前将编译产物按原始字节暂存到 %LOCALAPPDATA%\lat3ncy-toolbox\bin\cursor-size.exe，
+;   - 运行前将编译产物按原始字节暂存到 %LOCALAPPDATA%\axionbox\bin\cursor-size.exe，
 ;     避免仓库目录的 NTFS Low Mandatory Label 导致子进程被降权为 Low Integrity（IL=0x1000）并被 UIPI 拦截 WM_INPUT；
 ;   - 采用 KDE Plasma 6 KWin 风格的滑动窗折叠比（L/B）+ 重采样累计转角检测，结合 DPI 归一化与
 ;     触控板双指/滚轮/按键抑制，仅在真正来回晃动或画圈时平滑阶梯放大，还原统一走 SPI_SETCURSORS。
@@ -134,7 +134,7 @@ class FindMouse {
         hash := 2166136261
         Loop buf.Size
             hash := ((hash ^ NumGet(buf, A_Index - 1, "UChar")) * 16777619) & 0xFFFFFFFF
-        return "Lat3ncyFindMouse-" Format("{:08x}", hash)
+        return "AxionBox-FindMouse-" Format("{:08x}", hash)
     }
 
     static PipePath() {
@@ -157,7 +157,7 @@ class FindMouse {
         localAppData := EnvGet("LOCALAPPDATA")
         if (localAppData = "")
             return ""
-        return localAppData "\lat3ncy-toolbox\bin"
+        return localAppData "\axionbox\bin"
     }
 
     static StagedSizerExe() {
@@ -169,7 +169,7 @@ class FindMouse {
 
     ; 仓库目录若带 NTFS Low Mandatory Label，直接运行其中的 exe 会被内核降权为 IL=0x1000，
     ; 进而触发 UIPI 静默丢弃所有 WM_INPUT/Precision Touchpad 事件。
-    ; 按原始字节重新写入 %LOCALAPPDATA%\lat3ncy-toolbox\bin 可继承正常的 Medium Integrity（IL=0x2000）。
+    ; 按原始字节重新写入 %LOCALAPPDATA%\axionbox\bin 可继承正常的 Medium Integrity（IL=0x2000）。
     static StageSizerExe() {
         if !this.EnsureSizerExe()
             return ""
@@ -292,7 +292,7 @@ class FindMouse {
             "CursorSizeHost.dll",
             "CursorSizeHost.deps.json",
             "CursorSizeHost.runtimeconfig.json",
-            "Toolbox.Core.dll",
+            "AxionBox.Core.dll",
             "Microsoft.Windows.SDK.NET.dll",
             "WinRT.Runtime.dll"
         ]

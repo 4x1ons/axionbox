@@ -208,7 +208,7 @@ class TrayHost {
 
     static Log(msg) {
         try {
-            p := EnvGet("TEMP") "\lat3ncy-tray.log"
+            p := EnvGet("TEMP") "\axionbox-tray.log"
             FileAppend Format("[{1}] {2}`n", A_Now, msg), p, "UTF-8"
         }
     }

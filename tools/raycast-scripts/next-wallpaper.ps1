@@ -20,9 +20,9 @@ trap {
 }
 
 $repositoryRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$nativeCli = Join-Path $repositoryRoot 'out\toolbox-cli.exe'
+$nativeCli = Join-Path $repositoryRoot 'out\axionbox-cli.exe'
 if (-not (Test-Path -LiteralPath $nativeCli -PathType Leaf)) {
-  throw "找不到原生 CLI: $nativeCli，请先运行 scripts\Build-Toolbox.ps1"
+  throw "找不到原生 CLI: $nativeCli，请先运行 scripts\Build-AxionBox.ps1"
 }
 & $nativeCli theme next-wallpaper --repo $repositoryRoot | Out-Null
 exit $LASTEXITCODE

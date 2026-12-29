@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>
 /// 输入锚点，屏幕物理像素，指向 caret 底部。

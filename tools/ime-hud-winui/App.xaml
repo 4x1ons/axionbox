@@ -1,5 +1,5 @@
 <Application
-    x:Class="Lat3ncyToolbox.ImeHudWinUi.HudApp"
+    x:Class="AxionBox.ImeHudWinUi.HudApp"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!--

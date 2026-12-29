@@ -11,7 +11,7 @@ import subprocess
 import sys
 import time
 
-WRITER_MUTEX = r'Global\Lat3ncyRgbHardwareWriter-v1'
+WRITER_MUTEX = r'Global\AxionBox-RgbHardwareWriter-v1'
 
 
 class RgbBusy(RuntimeError):

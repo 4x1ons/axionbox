@@ -106,7 +106,7 @@ if($null -ne (Get-OcrLaunchSpec $ModuleDir)){throw 'global fallback failed'}
                  patch.object(ocr_mod, 'send_win_shift_s') as clip_key, \
                  patch.object(ocr_mod.sys, 'argv', ['ocr.py', '--image', str(img_file), '--stdout']), \
                  patch.object(ocr_mod.sys, 'stdout', out), \
-                 patch.dict(sys.modules, {'toolbox_controls': types.SimpleNamespace(module_enabled=lambda name: True)}):
+                 patch.dict(sys.modules, {'axionbox_controls': types.SimpleNamespace(module_enabled=lambda name: True)}):
                 rc = ocr_mod.main()
             self.assertEqual(0, rc)
             self.assertEqual('HELLO_TIERED', out.getvalue())
@@ -129,11 +129,11 @@ if($null -ne (Get-OcrLaunchSpec $ModuleDir)){throw 'global fallback failed'}
             ocr_dir.mkdir(parents=True)
             shutil.copyfile(src_ocr / 'Run-OcrWorkflow.ps1', ocr_dir / 'Run-OcrWorkflow.ps1')
             shutil.copyfile(src_ocr / 'OcrHost.ps1', ocr_dir / 'OcrHost.ps1')
-            shutil.copyfile(src_tools / 'ToolboxControls.ps1', repo / 'tools' / 'ToolboxControls.ps1')
+            shutil.copyfile(src_tools / 'AxionBoxControls.ps1', repo / 'tools' / 'AxionBoxControls.ps1')
             img = Path(root) / 'fixture.png'
             img.write_bytes(b'PNG')
             result = Path(root) / 'result.txt'
-            stub = Path(root) / 'toolbox-cli-stub.cmd'
+            stub = Path(root) / 'axionbox-cli-stub.cmd'
             stub.write_text(
                 '@echo off\r\n'
                 'if "%1"=="ocr-winrt" (\r\n'
@@ -164,7 +164,7 @@ if($null -ne (Get-OcrLaunchSpec $ModuleDir)){throw 'global fallback failed'}
                     self.assertIn(f'text={expected_text}', text)
 
             # Empty tiered response maps cleanly to status=empty.
-            empty_stub = Path(root) / 'toolbox-cli-empty.cmd'
+            empty_stub = Path(root) / 'axionbox-cli-empty.cmd'
             empty_stub.write_text('@echo off\r\necho {"ok":false,"engine":"winrt","text":""}\r\nexit /b 1\r\n', encoding='ascii')
             (ocr_dir / 'config.toml').write_text('ocr = "auto"\n', encoding='utf-8')
             result.unlink(missing_ok=True)

@@ -11,11 +11,11 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import toolbox_configuration as config
-import toolbox_controls as controls
-import toolbox_credentials as credentials
-import toolbox_preferences as prefs
-import toolbox_reload as reload
+import axionbox_configuration as config
+import axionbox_controls as controls
+import axionbox_credentials as credentials
+import axionbox_preferences as prefs
+import axionbox_reload as reload
 
 
 class SettingsIntegrationTests(unittest.TestCase):
@@ -29,7 +29,7 @@ class SettingsIntegrationTests(unittest.TestCase):
             replacement = patch.object(obj, 'REPO', self.repo); replacement.start(); self.addCleanup(replacement.stop)
         replacement = patch.object(credentials, 'environment_present', return_value=False)
         replacement.start(); self.addCleanup(replacement.stop)
-        vault_patch = patch.dict(os.environ, {'LAT3NCY_CREDENTIAL_VAULT': str(self.repo / 'vault.dpapi')})
+        vault_patch = patch.dict(os.environ, {'AXIONBOX_CREDENTIAL_VAULT': str(self.repo / 'vault.dpapi')})
         vault_patch.start(); self.addCleanup(vault_patch.stop)
         (self.repo / 'ahk').mkdir(); shutil.copy(Path(__file__).resolve().parents[2] / 'ahk/shortcuts.ahk', self.repo / 'ahk')
 
@@ -163,20 +163,20 @@ Write-Output 'PASS: fixed reload request and task ownership validation; no task 
 
     def test_credential_cli_never_echoes_private_parser_errors(self):
         tools=self.repo/'tools'
-        for name in ('toolbox_configuration.py','configuration_schema.py','toolbox_preferences.py','toolbox_credentials.py'):
+        for name in ('axionbox_configuration.py','configuration_schema.py','axionbox_preferences.py','axionbox_credentials.py'):
             shutil.copy(Path(__file__).resolve().parents[1]/name,tools/name)
         config.module_path('translate').write_text('secret_key = "FIXED_PRIVATE_PARSE_ERROR',encoding='utf-8')
-        result=subprocess.run([sys.executable,'-I','-S',str(tools/'toolbox_credentials.py')],text=True,capture_output=True)
+        result=subprocess.run([sys.executable,'-I','-S',str(tools/'axionbox_credentials.py')],text=True,capture_output=True)
         self.assertNotEqual(0,result.returncode); self.assertNotIn('FIXED_PRIVATE',result.stdout+result.stderr)
         self.assertEqual('credentials_not_saved',json.loads(result.stdout)['code'])
 
 
     def test_credential_cli_reports_fixed_validation_codes(self):
         tools=self.repo/'tools'; tools.mkdir(exist_ok=True)
-        for name in ('toolbox_configuration.py','configuration_schema.py','toolbox_preferences.py','toolbox_credentials.py'):
+        for name in ('axionbox_configuration.py','configuration_schema.py','axionbox_preferences.py','axionbox_credentials.py'):
             shutil.copy(Path(__file__).resolve().parents[1]/name,tools/name)
         request=json.dumps({'provider':'tencent','changes':{'secret_id':'FIXED_PRIVATE_ID'},'revision':credentials.snapshot()['revision']})
-        result=subprocess.run([sys.executable,'-I','-S',str(tools/'toolbox_credentials.py'),'--apply'],input=request,text=True,capture_output=True)
+        result=subprocess.run([sys.executable,'-I','-S',str(tools/'axionbox_credentials.py'),'--apply'],input=request,text=True,capture_output=True)
         self.assertEqual(1,result.returncode)
         self.assertEqual('invalid_credentials_pair',json.loads(result.stdout)['code'])
         self.assertNotIn('FIXED_PRIVATE',result.stdout+result.stderr)
@@ -187,7 +187,7 @@ Write-Output 'PASS: fixed reload request and task ownership validation; no task 
         settings=self.repo/'tools/settings'; settings.mkdir(parents=True)
         for name in ('ReloadSupport.ps1','Reload-Settings.ps1'):
             shutil.copy(Path(__file__).resolve().parents[1]/'settings'/name,settings/name)
-        (self.repo/'tools/ToolboxControls.ps1').write_text('function Test-ToolboxModuleEnabled {return $true}',encoding='ascii')
+        (self.repo/'tools/AxionBoxControls.ps1').write_text('function Test-ToolboxModuleEnabled {return $true}',encoding='ascii')
         request_id='a'*32
         reload.write('request',{'version':1,'id':request_id,'actions':'power','owner_pid':123,
                                 'owner_ticks':'123456789012345678','created_unix':int(__import__('time').time()),
@@ -202,7 +202,7 @@ Write-Output 'PASS: fixed reload request and task ownership validation; no task 
         kernel32.CreateMutexW.restype=ctypes.c_void_p
         kernel32.ReleaseMutex.argtypes=[ctypes.c_void_p]; kernel32.ReleaseMutex.restype=ctypes.c_int
         kernel32.CloseHandle.argtypes=[ctypes.c_void_p]; kernel32.CloseHandle.restype=ctypes.c_int
-        handle=kernel32.CreateMutexW(None,1,'Local\\lat3ncy-settings-reload-'+scope)
+        handle=kernel32.CreateMutexW(None,1,'Local\\axionbox-settings-reload-'+scope)
         self.assertTrue(int(handle or 0))
         try:
             result=subprocess.run(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',
@@ -220,11 +220,11 @@ Write-Output 'PASS: fixed reload request and task ownership validation; no task 
             shutil.copy(Path(__file__).resolve().parents[1]/'settings'/name,settings/name)
         with (settings/'ReloadSupport.ps1').open('a',encoding='utf-8') as f:
             f.write('\nfunction Assert-SettingsReloadOwner { param($Request, [string]$Repo) }\n')
-        (self.repo/'tools/ToolboxControls.ps1').write_text('function Test-ToolboxModuleEnabled {return $true}',encoding='ascii')
+        (self.repo/'tools/AxionBoxControls.ps1').write_text('function Test-ToolboxModuleEnabled {return $true}',encoding='ascii')
         cfg_bytes=(self.repo/'tools/power-policy/config.toml').read_bytes()
         cfg_hash=hashlib.sha256(cfg_bytes).hexdigest()
         local_app=self.repo/'localapp'
-        status_dir=local_app/'lat3ncy-toolbox'; status_dir.mkdir(parents=True)
+        status_dir=local_app/'axionbox'; status_dir.mkdir(parents=True)
         from datetime import datetime, timezone
         status_payload={
             'version':2,
@@ -256,7 +256,7 @@ Write-Output 'PASS: fixed reload request and task ownership validation; no task 
             shutil.copy(Path(__file__).resolve().parents[1]/'settings'/name,settings/name)
         with (settings/'ReloadSupport.ps1').open('a',encoding='utf-8') as f:
             f.write('\nfunction Assert-SettingsReloadOwner { param($Request, [string]$Repo) }\n')
-        (self.repo/'tools/ToolboxControls.ps1').write_text('function Test-ToolboxModuleEnabled {return $true}',encoding='ascii')
+        (self.repo/'tools/AxionBoxControls.ps1').write_text('function Test-ToolboxModuleEnabled {return $true}',encoding='ascii')
         cfg_hash=hashlib.sha256((self.repo/'tools/theme-scheduler/config.toml').read_bytes()).hexdigest()
         request_id='c'*32
         reload.write('request',{'version':1,'id':request_id,'actions':'theme','owner_pid':123,

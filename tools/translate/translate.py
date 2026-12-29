@@ -5,7 +5,7 @@
 AHK 负责选区和光标气泡；本进程平时不驻留。
 默认走腾讯云机器翻译 TMT，失败再回退 Google / MyMemory。
 
-注：生产划词与截图翻译主轨已切换至原生 C# `toolbox-cli translate`（见 src/Toolbox.Core/Translate/）；
+注：生产划词与截图翻译主轨已切换至原生 C# `axionbox-cli translate`（见 src/AxionBox.Core/Translate/）；
 本脚本保留作未构建 CLI 时的回退入口与 Python 离线回归参考实现。
 """
 
@@ -37,7 +37,7 @@ import engine_trace
 import long_translation as long_text
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from toolbox_preferences import apply_overlay, PreferenceError
+from axionbox_preferences import apply_overlay, PreferenceError
 
 ZH_CHAR_PATTERN = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]")
 EN_CHAR_PATTERN = re.compile(r"[A-Za-z]")
@@ -393,7 +393,7 @@ def text_is_too_long(text: str, max_chars: int) -> bool:
 
 def cache_dir() -> Path:
     root = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    path = Path(root) / "lat3ncy-toolbox" / "translate-cache"
+    path = Path(root) / "axionbox" / "translate-cache"
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -860,7 +860,7 @@ def read_user_env(name: str) -> str:
 
 def read_dpapi_secret(name: str) -> str:
     """从 Windows DPAPI 保险库读取密钥；未启用或失败时返回空串，绝不写日志。"""
-    if sys.platform != "win32" or os.environ.get("LAT3NCY_DISABLE_DPAPI_VAULT") == "1":
+    if sys.platform != "win32" or os.environ.get("AXIONBOX_DISABLE_DPAPI_VAULT") == "1":
         return ""
     try:
         tools_dir = str(Path(__file__).resolve().parents[1])
@@ -1852,7 +1852,7 @@ def _run_translation(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Lat3ncy 划词翻译")
+    parser = argparse.ArgumentParser(description="AxionBox 划词翻译")
     parser.add_argument("--text", default="", help="要翻译的文本")
     parser.add_argument("--input-file", default="", help="包含待译文本的 UTF-8 文件")
     parser.add_argument("--output-file", default="", help="结果文件路径")
@@ -1874,7 +1874,7 @@ def main(argv: list[str] | None = None) -> int:
         print("missing --output-file", file=sys.stderr)
         return 1
 
-    from toolbox_controls import module_enabled
+    from axionbox_controls import module_enabled
     if not module_enabled('translate', args.config):
         return write_error(output, 'disabled', '翻译功能已关闭', DEFAULT_ENGINE)
 

@@ -13,8 +13,8 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import toolbox_configuration as config
-import toolbox_preferences as prefs
+import axionbox_configuration as config
+import axionbox_preferences as prefs
 
 
 class ConfigurationTests(unittest.TestCase):
@@ -226,9 +226,9 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(old + b'\n# external edit\n', path.read_bytes())
 
     def test_cli_fixed_errors_and_isolated_round_trip(self):
-        for filename in ('toolbox_configuration.py', 'configuration_schema.py', 'toolbox_preferences.py', 'toolbox_reload.py', 'toolbox_controls.py', 'toolbox_capture_activity.py'):
+        for filename in ('axionbox_configuration.py', 'configuration_schema.py', 'axionbox_preferences.py', 'axionbox_reload.py', 'axionbox_controls.py', 'axionbox_capture_activity.py'):
             shutil.copyfile(Path(config.__file__).parent / filename, self.repo / 'tools' / filename)
-        helper = self.repo / 'tools/toolbox_configuration.py'
+        helper = self.repo / 'tools/axionbox_configuration.py'
         snap = config.snapshot('ocr')
         result = subprocess.run([sys.executable, '-I', '-S', str(helper), '--module', 'ocr', '--apply'],
                                 input=json.dumps({'revision': snap['revision'], 'changes': {'ocr': 'system'}}),
@@ -246,7 +246,7 @@ class ConfigurationTests(unittest.TestCase):
         snap = config.snapshot('tts')
         code = '''import sys
 from pathlib import Path
-sys.path.insert(0,sys.argv[1]);import toolbox_configuration as c;import toolbox_preferences as p
+sys.path.insert(0,sys.argv[1]);import axionbox_configuration as c;import axionbox_preferences as p
 c.REPO=p.REPO=Path(sys.argv[2])
 try:c.save('tts',{'concurrency':int(sys.argv[3])},sys.argv[4]);print('ok')
 except c.ConfigurationError as e:print(str(e))

@@ -2,7 +2,7 @@
   <!--
     常驻 WinUI 3 Island Renderer。唯一 IME HUD。
     AHK CapsLock 状态芯片和 Caps+F 翻译面板都接入本进程。
-    标题 / mutex 都是 Lat3ncyImeHudWinUi。
+    标题 / mutex 都是 AxionBoxImeHud。
   -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -10,7 +10,7 @@
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>Lat3ncyToolbox.ImeHudWinUi</RootNamespace>
+    <RootNamespace>AxionBox.ImeHudWinUi</RootNamespace>
     <AssemblyName>ImeHudWinUi</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <UseWinUI>true</UseWinUI>
@@ -30,7 +30,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Toolbox.Core\Toolbox.Core.csproj" />
+    <ProjectReference Include="..\..\src\AxionBox.Core\AxionBox.Core.csproj" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260804001" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.4654" />
   </ItemGroup>
@@ -38,7 +38,7 @@
   <ItemGroup>
     <ApplicationDefinition Include="App.xaml" />
     <Page Remove="App.xaml" />
-    <Content Include="Assets\toolbox-logo.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Assets\axionbox-logo.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- unpackaged WinUI 查 ms-appx 主题需要 exe 旁边的 resources.pri。 -->

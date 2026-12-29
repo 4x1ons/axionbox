@@ -25,6 +25,6 @@ $repositoryRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $hostExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 Invoke-ToolboxReleaseProcess -Exe $hostExe -TimeoutMs 600000 -Arguments @(
     '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
-    (Join-Path $repositoryRoot 'tools\startup\Rebuild-ToolboxHud.ps1')
+    (Join-Path $repositoryRoot 'tools\startup\Rebuild-AxionBoxHud.ps1')
 )
 Show-ToolboxSuccessToast -Title '✓ IME HUD 已重载' -Message '构建与验证通过，HUD 和锚点助手已部署，运行检查正常。' | Out-Null

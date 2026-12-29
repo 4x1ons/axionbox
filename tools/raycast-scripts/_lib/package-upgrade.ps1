@@ -1,4 +1,4 @@
-﻿# Lat3ncy Toolbox - Scoop & Winget package upgrade helpers
+﻿# AxionBox - Scoop & Winget package upgrade helpers
 # Compatible with Windows PowerShell 5.1 and PowerShell 7+ (pwsh).
 
 function Resolve-PackageUpgradeMode {
@@ -231,7 +231,7 @@ function Start-PackageUpgradeTerminal {
   $wtPath = & $resolveWt
   $shellExe = [string](& $resolveShell)
   if ($wtPath) {
-    $argList = @('new-tab', '--title', 'Lat3ncy 软件升级', $shellExe, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $TerminalScriptPath)
+    $argList = @('new-tab', '--title', 'AxionBox 软件升级', $shellExe, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $TerminalScriptPath)
     & $starter ([string]$wtPath) $argList
     return @{
       Launched  = $true
@@ -296,9 +296,9 @@ function Invoke-ToolboxOwnedAhkStopAndCheck {
   if (-not (Test-Path -LiteralPath $mainScript -PathType Leaf)) {
     return @{ CanUpdate = $false; Stopped = $false; Reason = "未找到仓库入口脚本: $mainScript" }
   }
-  $toolboxProcessPs1 = Join-Path $RepoRoot 'tools\startup\ToolboxProcess.ps1'
+  $toolboxProcessPs1 = Join-Path $RepoRoot 'tools\startup\AxionBoxProcess.ps1'
   if (-not (Test-Path -LiteralPath $toolboxProcessPs1 -PathType Leaf)) {
-    return @{ CanUpdate = $false; Stopped = $false; Reason = '缺少 ToolboxProcess.ps1 校验脚本' }
+    return @{ CanUpdate = $false; Stopped = $false; Reason = '缺少 AxionBoxProcess.ps1 校验脚本' }
   }
   . $toolboxProcessPs1
   $resolvedMainScript = (Resolve-Path -LiteralPath $mainScript).Path
@@ -375,7 +375,7 @@ function Start-ToolboxOwnedAhk {
   }
 
   Start-Sleep -Milliseconds 500
-  $toolboxProcessPs1 = Join-Path $RepoRoot 'tools\startup\ToolboxProcess.ps1'
+  $toolboxProcessPs1 = Join-Path $RepoRoot 'tools\startup\AxionBoxProcess.ps1'
   if (Test-Path -LiteralPath $toolboxProcessPs1 -PathType Leaf) {
     try {
       . $toolboxProcessPs1
@@ -742,7 +742,7 @@ function Invoke-ToolboxPackageUpgrade {
     [scriptblock]$WingetResolver = $null,
     [scriptblock]$HeldAppsResolver = $null,
     [scriptblock]$ElevatedChecker = $null,
-    [string]$MutexName = 'Local\Lat3ncyToolbox-PackageUpgrade',
+    [string]$MutexName = 'Local\AxionBox-PackageUpgrade',
     [string]$LogFilePath = '',
     [int]$HeartbeatIntervalSeconds = 10,
     [scriptblock]$TerminalLauncher = $null,

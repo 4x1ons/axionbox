@@ -131,7 +131,7 @@ class InputAnchor {
         if targetHwnd
             command .= " --hwnd " targetHwnd
         output := ""
-        outputFile := A_Temp "\lat3ncy-anchor-" A_TickCount "-" Random(1000, 9999) ".txt"
+        outputFile := A_Temp "\axionbox-anchor-" A_TickCount "-" Random(1000, 9999) ".txt"
         exitCode := 1
         try {
             exitCode := ProcessNoWindow.RunWait(command, outputFile, 1200)

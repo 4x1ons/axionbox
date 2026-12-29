@@ -1,5 +1,5 @@
 #Requires AutoHotkey v2.0
-#Include toolbox-instance.ahk
+#Include axionbox-instance.ahk
 
 ; Private translation files live in one leased directory per request. No
 ; recursive deletion, legacy filename glob or process-name ownership inference.
@@ -25,7 +25,7 @@ class TranslationRequestFiles {
         return full
     }
 
-    static Root(repo) => A_Temp "\lat3ncy-translate-" ToolboxInstance.Hash(this.Canonical(repo))
+    static Root(repo) => A_Temp "\axionbox-translate-" ToolboxInstance.Hash(this.Canonical(repo))
 
     static OwnerStart(pid) {
         if !ProcessExist(pid)

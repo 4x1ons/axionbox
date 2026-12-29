@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
 #Include ..\..\shared\notify\run-nowindow.ahk
-#Include ..\..\shared\notify\toolbox-instance.ahk
+#Include ..\..\shared\notify\axionbox-instance.ahk
 
 class SpeakSelectedText {
     static TtsPid := 0
@@ -61,7 +61,7 @@ class SpeakSelectedText {
             localData := EnvGet("LOCALAPPDATA")
         if (localData = "")
             return ""
-        directory := localData "\lat3ncy-toolbox\tts-runtimes\" ToolboxInstance.Hash(scriptDir)
+        directory := localData "\axionbox\tts-runtimes\" ToolboxInstance.Hash(scriptDir)
         candidate := directory "\Scripts\pythonw.exe"
         try {
             if (FileExist(candidate) && Trim(FileRead(directory "\.ready.txt", "UTF-8"), "`r`n ") = StrLower(RTrim(scriptDir, "\/")))
@@ -88,7 +88,7 @@ class SpeakSelectedText {
         directory := scriptDir "\.cache\requests\" id
         DirCreate directory
         return {id: id, generation: generation, directory: directory,
-            inputFile: directory "\lat3ncy-tts-in-data.txt", resultFile: directory "\result.txt",
+            inputFile: directory "\axionbox-tts-in-data.txt", resultFile: directory "\result.txt",
             retiredTick: 0}
     }
 
@@ -128,7 +128,7 @@ class SpeakSelectedText {
             if (created = -1 || created = expected)
                 continue
             task := {id: A_LoopFileName, directory: A_LoopFileFullPath,
-                inputFile: A_LoopFileFullPath "\lat3ncy-tts-in-data.txt",
+                inputFile: A_LoopFileFullPath "\axionbox-tts-in-data.txt",
                 resultFile: A_LoopFileFullPath "\result.txt"}
             this.CleanupTaskFiles(task)
         }
@@ -139,7 +139,7 @@ class SpeakSelectedText {
         dirs := [scriptDir "\.cache"]
         localData := EnvGet("LOCALAPPDATA")
         if (localData != "")
-            dirs.Push(localData "\lat3ncy-toolbox\tts-cache")
+            dirs.Push(localData "\axionbox\tts-cache")
         return dirs
     }
 
@@ -337,7 +337,7 @@ class SpeakSelectedText {
         SplitPath A_LineFile, , &featuresDir
         SplitPath featuresDir, , &ahkDir
         SplitPath ahkDir, , &repoDir
-        return repoDir "\out\toolbox-cli.exe"
+        return repoDir "\out\axionbox-cli.exe"
     }
 
     static AudioSwitcherExe() {
@@ -384,7 +384,7 @@ class SpeakSelectedText {
             this.LaunchTts(raw, gen)
             return
         }
-        outputFile := A_Temp "\lat3ncy-audio-ensure-" A_TickCount "-" Random(1000, 9999) ".txt"
+        outputFile := A_Temp "\axionbox-audio-ensure-" A_TickCount "-" Random(1000, 9999) ".txt"
         try FileDelete outputFile
         command := useCli ? '"' exe '" audio --ensure-headset' : '"' exe '" --ensure-headset'
         try {

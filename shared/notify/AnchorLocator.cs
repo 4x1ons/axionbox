@@ -8,7 +8,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Text;
 
-namespace Lat3ncyToolbox
+namespace AxionBox
 {
     /// <summary>
     /// 输入锚点定位器。只输出“真实光标”优先的锚点，并在输出里带上来源，

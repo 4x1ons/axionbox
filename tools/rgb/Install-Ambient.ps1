@@ -1,6 +1,6 @@
 ﻿#Requires -Version 5.1
-# 注册登录常驻任务 RGB-Ambient（当前用户、普通权限、无窗口）。
-# 任务直接执行原生 C# out\toolbox-bg.exe rgb-ambient，不再依赖 Python 或 powershell waiter。
+# 注册登录常驻任务 AxionBox-RgbAmbient（当前用户、普通权限、无窗口）。
+# 任务直接执行原生 C# out\axionbox-bg.exe rgb-ambient，不再依赖 Python 或 powershell waiter。
 # 创建任务在本机需要提权；任务本身不 Highest，ambient 只连 6742 + 用户态 HID。
 # -Unregister 删除任务并停止进程。
 # 本文件必须保存为 UTF-8 with BOM，否则 Windows PowerShell 5.1 会按系统 ANSI 误读中文。
@@ -22,9 +22,9 @@ try {
 $root = $PSScriptRoot
 $repoRoot = Split-Path (Split-Path $root -Parent) -Parent
 . (Join-Path $root 'RgbRuntime.ps1')
-. (Join-Path $root '..\ToolboxControls.ps1')
-$taskName = "RGB-Ambient"
-$nativeBg = Join-Path $repoRoot 'out\toolbox-bg.exe'
+. (Join-Path $root '..\AxionBoxControls.ps1')
+$taskName = "AxionBox-RgbAmbient"
+$nativeBg = Join-Path $repoRoot 'out\axionbox-bg.exe'
 $startScript = Join-Path $root "Start-Ambient.ps1"
 $stopScript = Join-Path $root "Stop-Ambient.ps1"
 $powershell = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
@@ -99,7 +99,7 @@ if ($Unregister) {
 }
 
 if (-not (Test-Path -LiteralPath $nativeBg -PathType Leaf)) {
-    Write-AmbientHost "missing $nativeBg (run scripts\Build-Toolbox.ps1)" "Red"
+    Write-AmbientHost "missing $nativeBg (run scripts\Build-AxionBox.ps1)" "Red"
     exit 1
 }
 if (-not (Test-Path -LiteralPath $startScript -PathType Leaf)) {
@@ -108,7 +108,7 @@ if (-not (Test-Path -LiteralPath $startScript -PathType Leaf)) {
 }
 
 # 登录后延迟 15s：等 DWM。OpenRGB SDK 由系统服务提供，不依赖登录任务。
-# 直接执行原生 GUI 子系统 toolbox-bg.exe，不会被 Windows Terminal 接走。
+# 直接执行原生 GUI 子系统 axionbox-bg.exe，不会被 Windows Terminal 接走。
 $trigger = New-ScheduledTaskTrigger -AtLogOn
 $trigger.Delay = "PT15S"
 
@@ -126,7 +126,7 @@ $settings = New-ScheduledTaskSettingsSet `
     -MultipleInstances IgnoreNew `
     -ExecutionTimeLimit ([TimeSpan]::Zero)
 
-$description = "RGB Ambient - native C# desktop color to fans and keyboard (toolbox-bg.exe, no console)"
+$description = "RGB Ambient - native C# desktop color to fans and keyboard (axionbox-bg.exe, no console)"
 
 $existing = Get-RgbOwnedTask $root
 if ($existing) {
@@ -166,16 +166,16 @@ if ($running.Count -gt 0) {
     $pids = ($running | ForEach-Object { $_.ProcessId }) -join ", "
     Write-AmbientHost "native ambient running PID $pids" "Green"
 } else {
-    Write-AmbientHost "native ambient not seen yet; check toolbox-cli rgb status" "Yellow"
+    Write-AmbientHost "native ambient not seen yet; check axionbox-cli rgb status" "Yellow"
 }
 
 Write-Host ""
 Write-Host "--------------------------------------------------------------" -ForegroundColor Cyan
-Write-Host " RGB Ambient installed (native C# toolbox-bg.exe, at logon +15s)" -ForegroundColor Cyan
+Write-Host " RGB Ambient installed (native C# axionbox-bg.exe, at logon +15s)" -ForegroundColor Cyan
 Write-Host " Task : $taskName -> $nativeBg rgb-ambient" -ForegroundColor Cyan
 Write-Host " Start: powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\rgb\Start-Ambient.ps1" -ForegroundColor Cyan
 Write-Host " Stop : powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\rgb\Stop-Ambient.ps1" -ForegroundColor Cyan
-Write-Host " Stat : .\out\toolbox-cli.exe rgb status" -ForegroundColor Cyan
+Write-Host " Stat : .\out\axionbox-cli.exe rgb status" -ForegroundColor Cyan
 Write-Host " Remove: powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\rgb\Install-Ambient.ps1 -Unregister" -ForegroundColor Cyan
 Write-Host "--------------------------------------------------------------" -ForegroundColor Cyan
 } finally {Exit-RgbOperation $lease}

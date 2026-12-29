@@ -90,7 +90,7 @@ class LifecycleTests(unittest.TestCase):
             module.mkdir(parents=True)
             for name in ('tts_player.py', 'task_protocol.py'):
                 shutil.copyfile(Path(tts.__file__).parent/name, module/name)
-            for name in ('toolbox_controls.py', 'toolbox_preferences.py'):
+            for name in ('axionbox_controls.py', 'axionbox_preferences.py'):
                 shutil.copyfile(Path(tts.__file__).parent.parent/name, root/'tools'/name)
             run = subprocess.run([sys.executable, str(module/'tts_player.py'), '--input-file', str(root/'missing.txt'),
                 '--request-id', 'missing-input', '--result-file', str(root/'result.txt')], capture_output=True, timeout=10)

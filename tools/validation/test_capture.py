@@ -13,9 +13,9 @@ from datetime import datetime, timezone, timedelta
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tools'))
-import toolbox_configuration as config
-import toolbox_preferences as prefs
-import toolbox_status as status
+import axionbox_configuration as config
+import axionbox_preferences as prefs
+import axionbox_status as status
 
 
 @unittest.skipUnless(os.name=='nt','Windows capture helpers')
@@ -25,7 +25,7 @@ class CaptureTests(unittest.TestCase):
         self.repo=Path(self.temp.name)/'repo with spaces';self.capture=self.repo/'tools/raycast-scripts/capture';self.capture.mkdir(parents=True)
         for name in ('CaptureSupport.ps1','CaptureRuntime.ps1','watch-save.ps1','config.toml'):
             shutil.copy(ROOT/'tools/raycast-scripts/capture'/name,self.capture/name)
-        shutil.copy(ROOT/'tools/ToolboxControls.ps1',self.repo/'tools/ToolboxControls.ps1')
+        shutil.copy(ROOT/'tools/AxionBoxControls.ps1',self.repo/'tools/AxionBoxControls.ps1')
         for module in (config,prefs):
             replacement=patch.object(module,'REPO',self.repo);replacement.start();self.addCleanup(replacement.stop)
 
@@ -50,7 +50,7 @@ class CaptureTests(unittest.TestCase):
             result=json.loads(self.ps("Get-ToolboxCaptureOptions Record $Repo | ConvertTo-Json -Compress"))
             self.assertFalse(result['Valid']);self.assertFalse(result['Enabled'])
         path.unlink()
-        (self.repo/'.toolbox-controls.json').write_text('{"version":1,"module_capture_enabled":false}',encoding='utf-8')
+        (self.repo/'.axionbox-controls.json').write_text('{"version":1,"module_capture_enabled":false}',encoding='utf-8')
         result=json.loads(self.ps("Get-ToolboxCaptureOptions Screenshot $Repo | ConvertTo-Json -Compress"))
         self.assertFalse(result['Enabled'])
 
@@ -137,7 +137,7 @@ if($result -or @(Get-EventSubscriber).Count -ne $before){throw 'timeout leaked s
             target=self.capture.parent/name;shutil.copy(ROOT/'tools/raycast-scripts'/name,target)
             result=subprocess.run(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',str(target)],capture_output=True,timeout=5)
             self.assertEqual(0,result.returncode)
-        self.assertFalse((self.repo/'.toolbox-state').exists())
+        self.assertFalse((self.repo/'.axionbox-state').exists())
 
 
 class StatusPrivacyTests(unittest.TestCase):
@@ -150,12 +150,12 @@ class StatusPrivacyTests(unittest.TestCase):
     def test_power_heartbeat_requires_current_identity_checkout_and_freshness(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)/'repo';power=root/'tools/power-policy';power.mkdir(parents=True)
-            names=['PowerPolicy.ps1','PowerPolicy.Core.ps1','PowerNative.cs','PowerPolicy.Identity.ps1','Repair-TaskHost.ps1','Run-PowerPolicy.vbs','config.toml','..\\ToolboxControls.ps1']
+            names=['PowerPolicy.ps1','PowerPolicy.Core.ps1','PowerNative.cs','PowerPolicy.Identity.ps1','Repair-TaskHost.ps1','Run-PowerPolicy.vbs','config.toml','..\\AxionBoxControls.ps1']
             lines=[]
             for name in names:
                 path=power/name.replace('\\','/');path.write_text('fixed private fixture',encoding='utf-8')
                 lines.append(name+'|'+hashlib.sha256(path.read_bytes()).hexdigest().upper())
-            state=Path(folder)/'profile/AppData/Local/lat3ncy-toolbox/power-policy-status.json';state.parent.mkdir(parents=True)
+            state=Path(folder)/'profile/AppData/Local/axionbox/power-policy-status.json';state.parent.mkdir(parents=True)
             beat={'identityVersion':1,'repoRoot':str(root),'scriptPath':str(power/'PowerPolicy.ps1'),'pid':42,'startTicks':'1234567890','updatedUtc':datetime.now(timezone.utc).isoformat(),'sourceFingerprint':hashlib.sha256('\n'.join(lines).encode()).hexdigest()}
             with patch.object(status,'ROOT',root),patch.dict(os.environ,{'USERPROFILE':str(Path(folder)/'profile'),'LOCALAPPDATA':str(Path(folder)/'profile/AppData/Local')}),patch.object(status,'process_identity',return_value=('powershell.exe','1234567890')) as identity:
                 state.write_text(json.dumps(beat),encoding='utf-8');self.assertEqual('running',status.verified_power())
@@ -165,7 +165,7 @@ class StatusPrivacyTests(unittest.TestCase):
                 beat['updatedUtc']=(datetime.now(timezone.utc)-timedelta(seconds=120)).isoformat();state.write_text(json.dumps(beat),encoding='utf-8');self.assertIsNone(status.verified_power())
                 v2={'version':2,'host':'PowerPolicyHost.exe','repoRoot':str(root),'pid':77,'creationFileTimeUtc':134395338342388355,'updatedUtc':datetime.now(timezone.utc).isoformat()}
                 state.write_text(json.dumps(v2),encoding='utf-8')
-                identity.return_value=('C:\\Program Files\\Lat3ncyToolbox\\PowerPolicy\\PowerPolicyHost.exe','134395338342388355')
+                identity.return_value=('C:\\Program Files\\AxionBox\\PowerPolicy\\PowerPolicyHost.exe','134395338342388355')
                 self.assertEqual('running',status.verified_power())
                 identity.return_value=('powershell.exe','134395338342388355');self.assertIsNone(status.verified_power())
 

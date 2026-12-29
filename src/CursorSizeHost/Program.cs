@@ -4,11 +4,11 @@ using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
-using Lat3ncyToolbox.Core.Config;
-using Lat3ncyToolbox.Core.SystemInfra;
+using AxionBox.Core.Config;
+using AxionBox.Core.SystemInfra;
 using Microsoft.Win32;
 
-namespace Lat3ncyToolbox.CursorSizeHost;
+namespace AxionBox.CursorSizeHost;
 
 /// <summary>
 /// Upgraded .NET 10 Find-Mouse cursor scaler replacing legacy C# 5 `cursor-size.cs`.
@@ -82,13 +82,13 @@ internal static class Program
         string repoHash = RepoLocator.ComputeRepoHashHex(repoRoot, 16);
         string? pipeArg = GetArgValue(args, "--pipe");
         string pipeName = !string.IsNullOrEmpty(pipeArg)
-            && System.Text.RegularExpressions.Regex.IsMatch(pipeArg, @"^Lat3ncyFindMouse-[A-Za-z0-9_-]{1,64}$")
+            && System.Text.RegularExpressions.Regex.IsMatch(pipeArg, @"^AxionBox-FindMouse-[A-Za-z0-9_-]{1,64}$")
             ? pipeArg
-            : $"Lat3ncyFindMouse-{repoHash}";
-        string mutexName = GetArgValue(args, "--owner-mutex") ?? $"Local\\Lat3ncyToolboxInstance-{RepoLocator.ComputeInstanceHashHex(repoRoot)}";
+            : $"AxionBox-FindMouse-{repoHash}";
+        string mutexName = GetArgValue(args, "--owner-mutex") ?? $"Local\\AxionBox-Instance-{RepoLocator.ComputeInstanceHashHex(repoRoot)}";
         int parentPid = int.TryParse(GetArgValue(args, "--owner-pid"), out int p) ? p : 0;
 
-        using var instanceMutex = new Mutex(true, $"Local\\Lat3ncyFindMouseHost-{repoHash}", out bool created);
+        using var instanceMutex = new Mutex(true, $"Local\\AxionBox-FindMouseHost-{repoHash}", out bool created);
         if (!created) return 3;
 
         // Start zero-leak parent/mutex watcher thread
@@ -212,7 +212,7 @@ internal static class Program
     {
         _wndProcPin = RawWndProc;
         IntPtr hInstance = GetModuleHandleW(null);
-        string className = $"Lat3ncyFindMouseRaw_{Environment.ProcessId}";
+        string className = $"AxionBoxFindMouseRaw_{Environment.ProcessId}";
 
         var wc = new WNDCLASSEXW
         {

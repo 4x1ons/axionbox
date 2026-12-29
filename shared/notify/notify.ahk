@@ -118,7 +118,7 @@ class Notify {
 
         try {
             cleanM := StrReplace(StrReplace(msg, "`r", ""), "`n", " ")
-            cliExe := A_ScriptDir "\..\out\toolbox-cli.exe"
+            cliExe := A_ScriptDir "\..\out\axionbox-cli.exe"
             if FileExist(cliExe) {
                 cmd := this.QuoteArg(cliExe) " toast --title " this.QuoteArg(title) " --message " this.QuoteArg(cleanM)
                 ProcessNoWindow.Run(cmd)

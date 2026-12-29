@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>AxionBox.Bg</RootNamespace>
+    <AssemblyName>axionbox-bg</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AxionBox.Core\AxionBox.Core.csproj" />
+  </ItemGroup>
+</Project>

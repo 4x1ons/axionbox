@@ -1,6 +1,6 @@
 # Composite HUD/anchor release. Loading this file performs no runtime operations.
 . (Join-Path $PSScriptRoot 'Deployment.Core.ps1')
-. (Join-Path $PSScriptRoot 'ToolboxProcess.ps1')
+. (Join-Path $PSScriptRoot 'AxionBoxProcess.ps1')
 . (Join-Path $PSScriptRoot 'MaintenanceProgress.ps1')
 
 function Assert-ToolboxHudReleasePath {

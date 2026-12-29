@@ -1,4 +1,4 @@
-namespace Lat3ncyToolbox.CursorSizeHost;
+namespace AxionBox.CursorSizeHost;
 
 /// <summary>
 /// KDE Plasma 6 KWin-inspired geometric fold-ratio (L / B) + resampled turning-angle shake detector.

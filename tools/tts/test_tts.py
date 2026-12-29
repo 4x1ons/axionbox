@@ -21,10 +21,10 @@ from logging.handlers import RotatingFileHandler
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tts_player
 
-MARKER = "LAT3NCY_PRIVACY_MARKER_7f3a9c"
+MARKER = "AXIONBOX_PRIVACY_MARKER_7f3a9c"
 
 
-def _make_temp_dir(prefix: str = "lat3ncy-tts-test-") -> str:
+def _make_temp_dir(prefix: str = "axionbox-tts-test-") -> str:
     """创建可写临时目录。
 
     不用 ``tempfile.mkdtemp``：部分 Windows 受限 ACL 环境会把这类目录收紧到

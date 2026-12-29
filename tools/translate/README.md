@@ -8,7 +8,7 @@
 
 ### 统一设置与面板操作
 
-在翻译面板“更多操作 → 工具箱设置”或 Raycast **Toolbox Settings** 打开 [设置中心](../settings/README.md)。翻译设置合并引擎、语言、Google 保底、长文、厂商密钥及高级参数，修改后自动保存，下次请求生效。非敏感基础偏好位于 Git 忽略的 `.toolbox-state/preferences.json`；独立 CLI 配置保持隔离。
+在翻译面板“更多操作 → 工具箱设置”或 Raycast **Toolbox Settings** 打开 [设置中心](../settings/README.md)。翻译设置合并引擎、语言、Google 保底、长文、厂商密钥及高级参数，修改后自动保存，下次请求生效。非敏感基础偏好位于 Git 忽略的 `.axionbox-state/preferences.json`；独立 CLI 配置保持隔离。
 
 腾讯云与阿里云密钥使用不回显的本机输入框，留空保留原值，首次需填写完整一对；旧值只显示配置状态和来源。明确从窗口保存的密钥优先于旧环境变量，原有未标记配置继续环境变量优先。保存不进行网络鉴权，原有腾讯失败后静默回退 Google 的策略保持。标题旁“默认”仅恢复本页非敏感设置并清除本页基础偏好覆盖，保留密钥和朗读页设置。
 
@@ -24,11 +24,11 @@
 
 CLI 可传 `--request-id <无文本编号>`、`--resume-file <本次临时 JSON>` 复用同一原文、目标、引擎和分段方案的已完成段。重试文件含译文，不含原文、凭证或异常，不能对外分享；CLI 调用者自行清理，AHK 面板在正常关闭、替换和退出时清理自己的文件。
 
-AHK 的输入、结果、摘要和检查点放在 `%TEMP%\lat3ncy-translate-<仓库身份>\<PID>-<创建时间>-<随机编号>`，每个尝试有独立目录。当前面板保留检查点的独占 lease，重试时转移 lease，新尝试的输入/结果不会复用旧路径。即使旧回调迟到清理，也不能删除新输入或仍被重试持有的检查点。
+AHK 的输入、结果、摘要和检查点放在 `%TEMP%\axionbox-translate-<仓库身份>\<PID>-<创建时间>-<随机编号>`，每个尝试有独立目录。当前面板保留检查点的独占 lease，重试时转移 lease，新尝试的输入/结果不会复用旧路径。即使旧回调迟到清理，也不能删除新输入或仍被重试持有的检查点。
 
 启动及后续请求会有限扫描本仓库目录：仅在确认原进程已结束或 PID 创建时间不同、归属元数据匹配且 lease 无人在用时回收已知文件；不读正文，不跟随目录链接，不递归删除。在用、权限导致身份未知或文件锁未释放的目录会保留，等待后续检查。含陌生内容、异常元数据或超限的目录保留供人工检查。每次最多检查 64 项，100ms 入口预算，每目录最多 32 项；不是实时清理保证。目录句柄保护扫描期间的路径，文件删除失败不会伪报完成。
 
-强杀/断电后的新格式遗留可在下一次启动或翻译请求回收。仓库路径或 TEMP 变化会使用新目录，不跨目录批量回收。旧版平铺 `lat3ncy-translate-in/out-*` 缺乏可靠 PID/创建时间归属，不自动批量删除。若分配未完成就中断，仅可能留下空目录或不完整元数据；正文只在归属与 lease 建立后写入。
+强杀/断电后的新格式遗留可在下一次启动或翻译请求回收。仓库路径或 TEMP 变化会使用新目录，不跨目录批量回收。旧版平铺 `axionbox-translate-in/out-*` 缺乏可靠 PID/创建时间归属，不自动批量删除。若分配未完成就中断，仅可能留下空目录或不完整元数据；正文只在归属与 lease 建立后写入。
 
 ### Google 与逐引擎诊断
 
@@ -134,7 +134,7 @@ fallback_on_auth_error = true
 
 ## 缓存
 
-目录：`%LOCALAPPDATA%\lat3ncy-toolbox\translate-cache\`（测试里 monkeypatch `cache_dir` 即可换目录）。
+目录：`%LOCALAPPDATA%\axionbox\translate-cache\`（测试里 monkeypatch `cache_dir` 即可换目录）。
 
 - 键 = 实际引擎 + 方向 + 原文 + **影响输出的配置**：`tencent` 含 `endpoint` / `region` / `project_id`，`aliyun` 含 `endpoint`，免费引擎无附加项。切换引擎或改这些配置不会复用旧译文。
 - 记录是 JSON：`{"version":2, "engine":"tencent", "direction":"zh-en", "translated":"..."}`。版本或引擎不匹配、空译文、损坏 JSON 一律视为未命中。
@@ -203,7 +203,7 @@ python tools/translate/translate.py --self-test
 python -m py_compile tools/translate/translate.py tools/translate/test_translate.py
 ```
 
-`test_translate.py` 全部使用 stub 引擎、mock 的 `http_json` 和临时缓存目录（默认在仓库 `.lat3ncy-tools-tmp` 下），不发网络请求、不读 HKCU、不使用真实密钥。
+`test_translate.py` 全部使用 stub 引擎、mock 的 `http_json` 和临时缓存目录（默认在仓库 `.axionbox-tools-tmp` 下），不发网络请求、不读 HKCU、不使用真实密钥。
 
 ## 取消与正常退出
 

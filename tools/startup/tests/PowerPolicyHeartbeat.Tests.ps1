@@ -1,6 +1,6 @@
 # Offline identity/heartbeat tests. No production state, task or process mutation.
 $ErrorActionPreference='Stop'
-. (Join-Path (Split-Path $PSScriptRoot -Parent) 'ToolboxProcess.ps1')
+. (Join-Path (Split-Path $PSScriptRoot -Parent) 'AxionBoxProcess.ps1')
 function Assert($Value,$Label){if(-not $Value){throw "FAIL: $Label"}}
 $power='C:\Example\repo\tools\power-policy\PowerPolicy.ps1'
 $now=[datetime]::SpecifyKind([datetime]'2026-11-19T08:00:00',[DateTimeKind]::Utc)

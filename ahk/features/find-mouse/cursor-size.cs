@@ -532,8 +532,8 @@ public static class Program {
   static readonly Queue<string> RecentTraces = new Queue<string>(16);
   static readonly ShakeDetector Detector = new ShakeDetector();
   static readonly Stopwatch Clock = Stopwatch.StartNew();
-  static readonly string StatusPath = Path.Combine(Path.GetTempPath(), "lat3ncy-find-mouse-status.txt");
-  static readonly string TriggerTracePath = Path.Combine(Path.GetTempPath(), "lat3ncy-find-mouse-triggers.txt");
+  static readonly string StatusPath = Path.Combine(Path.GetTempPath(), "axionbox-find-mouse-status.txt");
+  static readonly string TriggerTracePath = Path.Combine(Path.GetTempPath(), "axionbox-find-mouse-triggers.txt");
 
   static WndProcDelegate _wndProcRoot;
   static IntPtr _rawHwnd = IntPtr.Zero;
@@ -1043,7 +1043,7 @@ public static class Program {
       try {
         _wndProcRoot = new WndProcDelegate(RawWndProc);
         IntPtr hInst = GetModuleHandle(null);
-        string className = "Lat3ncyFindMouseRawHost-" + Process.GetCurrentProcess().Id.ToString(CultureInfo.InvariantCulture);
+        string className = "AxionBoxFindMouseRawHost-" + Process.GetCurrentProcess().Id.ToString(CultureInfo.InvariantCulture);
         WNDCLASSEX wc = new WNDCLASSEX();
         wc.cbSize = (uint)Marshal.SizeOf(typeof(WNDCLASSEX));
         wc.lpfnWndProc = _wndProcRoot;

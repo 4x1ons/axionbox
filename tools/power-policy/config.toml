@@ -1,6 +1,6 @@
 # axionbox / tools/power-policy/config.toml
 #
-# 修改后重新启动 PowerPolicy 任务；常驻进程在启动时读取本文件。
+# 修改后重新启动 AxionBox-PowerPolicy 任务；常驻进程在启动时读取本文件。
 # 单位统一为「秒」，0 表示「永不」。
 #
 # 说明：本工具用自带的极简 TOML 读取（只支持 [section] 与 key = 标量），
@@ -10,7 +10,7 @@
 # 每秒检查 Caffeine；仅在电源设置偏离时写入，不重复激活计划。
 interval_seconds = 1
 # 单个常驻任务；盖子/供电通知在进程内订阅。
-task_name = "PowerPolicy"
+task_name = "AxionBox-PowerPolicy"
 
 [power]
 # Caffeine 关闭时的空闲睡眠基线；开启时 DC 临时改为 0。
@@ -52,7 +52,7 @@ disable_timers = true
 # true（默认）= 维持原来的“防误唤醒”行为，但只禁用到非 HID 的唤醒源（WoL 网卡/BT 音频等）。
 # false       = 完全不动设备。
 # 注意：powercfg /devicedisablewake 是持久设置，旧版卸载不恢复；现在禁用前会把
-# 设备名存档到 %LOCALAPPDATA%\lat3ncy-toolbox\wake-disabled-devices.json，卸载时按档恢复。
+# 设备名存档到 %LOCALAPPDATA%\axionbox\wake-disabled-devices.json，卸载时按档恢复。
 disable_devices = true
 # disable_devices = true 时，命中这些关键字（like 模式）的设备保留唤醒能力。
 # 留空 = 使用内置豁免（*键盘* *Keyboard* *鼠标* *Mouse* *HID*），保证键盘鼠标永远能唤醒。

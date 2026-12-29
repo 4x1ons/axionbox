@@ -95,7 +95,7 @@ class TranslateSelectedText {
     }
 
     static ResolveNativeCli() {
-        return this.RepoDir() "\out\toolbox-cli.exe"
+        return this.RepoDir() "\out\axionbox-cli.exe"
     }
 
     static PreferNativeCli(selected, retryOwner := 0) {
@@ -123,7 +123,7 @@ class TranslateSelectedText {
     }
 
     static LogPath() {
-        return A_Temp "\lat3ncy-translate.log"
+        return A_Temp "\axionbox-translate.log"
     }
 
     ; 只写诊断字段（code/engine/detail），不写原文，也不写密钥。

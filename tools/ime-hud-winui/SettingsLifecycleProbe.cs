@@ -2,7 +2,7 @@ using System.Diagnostics;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>Explicit UI probe: two settings windows load/close without ending
 /// the dispatcher. No global HUD HWND/mutex, settings writes or injected input.</summary>
@@ -11,7 +11,7 @@ internal static class SettingsLifecycleProbe
     public static int Run()
     {
         int code = 1;
-        ToolboxSettingsWindow? window = null;
+        AxionBoxSettingsWindow? window = null;
         DispatcherQueueTimer? timer = null;
         int phase = 0;
         Task? preview = null;
@@ -37,7 +37,7 @@ internal static class SettingsLifecycleProbe
                     {
                         if (closingHwnd != IntPtr.Zero && Native.IsWindow(closingHwnd))
                             throw new InvalidOperationException("settings_native_window_retained");
-                        window = new ToolboxSettingsWindow(readOnlyProbe: true);
+                        window = new AxionBoxSettingsWindow(readOnlyProbe: true);
                         window.Activate();
                         phase++;
                     }
@@ -56,7 +56,7 @@ internal static class SettingsLifecycleProbe
                         navigation ??= window.VerifyNavigationLayoutAsync();
                         if (!navigation.IsCompleted) return;
                         navigation.GetAwaiter().GetResult();
-                        tray ??= ToolboxTray.VerifyHostedAsync(WinRT.Interop.WindowNative.GetWindowHandle(window), queue);
+                        tray ??= AxionBoxTray.VerifyHostedAsync(WinRT.Interop.WindowNative.GetWindowHandle(window), queue);
                         if (!tray.IsCompleted) return;
                         tray.GetAwaiter().GetResult();
                         closingHwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);

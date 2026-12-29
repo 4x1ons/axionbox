@@ -27,9 +27,9 @@ trap {
 }
 
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$nativeCli = Join-Path $repoRoot 'out\toolbox-cli.exe'
+$nativeCli = Join-Path $repoRoot 'out\axionbox-cli.exe'
 if (-not (Test-Path -LiteralPath $nativeCli -PathType Leaf)) {
-  throw "找不到原生 CLI: $nativeCli，请先运行 scripts\Build-Toolbox.ps1"
+  throw "找不到原生 CLI: $nativeCli，请先运行 scripts\Build-AxionBox.ps1"
 }
 
 $cliArgs = if ($Scene -eq 'restore') {
@@ -40,7 +40,7 @@ $cliArgs = if ($Scene -eq 'restore') {
 
 $raw = & $nativeCli @cliArgs
 if ($LASTEXITCODE -ne 0) {
-  throw "toolbox-cli scene 返回退出码 $LASTEXITCODE"
+  throw "axionbox-cli scene 返回退出码 $LASTEXITCODE"
 }
 
 $jsonText = ($raw -join "`n").Trim()

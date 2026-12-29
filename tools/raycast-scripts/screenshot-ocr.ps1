@@ -12,7 +12,7 @@
 # OCR 引擎切换：ocr/config.toml 的顶层 "ocr" 字段
 #   "system"   Win+Shift+T 系统文本操作（Windows 11 23H2+），
 #               框选识别复制全部由系统完成，本脚本不弹通知
-#   "winrt"    零依赖 Windows.Media.Ocr（通过 out\toolbox-cli.exe ocr-winrt），
+#   "winrt"    零依赖 Windows.Media.Ocr（通过 out\axionbox-cli.exe ocr-winrt），
 #               无需 Python venv 或 ONNX 模型
 #   "auto"     分级流水线（WinRT 优先 <100ms，无结果或失败时自动回退 RapidOCR）
 #   "rapidocr" （默认）先打开截图框，再 pythonw + RapidOCR（--no-screenshot），
@@ -23,7 +23,7 @@ $ErrorActionPreference = 'Stop'
 if(-not(Test-ToolboxRaycastCommandEnabled -Command 'screenshot-ocr')){exit 0}
 . (Join-Path $PSScriptRoot '_lib\notify.ps1')
 . (Join-Path $PSScriptRoot 'ocr\OcrHost.ps1')
-. (Join-Path $PSScriptRoot '..\ToolboxControls.ps1')
+. (Join-Path $PSScriptRoot '..\AxionBoxControls.ps1')
 if(-not(Test-ToolboxModuleEnabled -Module ocr -RepoRoot (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent))){return}
 
 trap {
@@ -165,13 +165,13 @@ if ($mode -eq 'rapidocr')
   }
 
   $resultFile = Join-Path $env:TEMP (
-    'lat3ncy-ocr-result-{0}.txt' -f [guid]::NewGuid().ToString('N')
+    'axionbox-ocr-result-{0}.txt' -f [guid]::NewGuid().ToString('N')
   )
   $notifyMode = Get-ToolboxRaycastNotifyMode
 
   # 优先复用按需常驻的本地 OCR 守护进程（免去 WMI + Python + ONNX 模型冷启动，~5ms 交付）。
   $daemonHit = $false
-  $daemonState = Join-Path $env:LOCALAPPDATA 'lat3ncy-toolbox\ocr-daemon.json'
+  $daemonState = Join-Path $env:LOCALAPPDATA 'axionbox\ocr-daemon.json'
   if (Test-Path -LiteralPath $daemonState -PathType Leaf)
   {
     $client = $null
@@ -258,10 +258,10 @@ if ($mode -eq 'rapidocr')
 {
   # ================= WinRT 原生 / 分级 OCR 分支 =================
   $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-  $cliExe = Join-Path $repoRoot 'out\toolbox-cli.exe'
+  $cliExe = Join-Path $repoRoot 'out\axionbox-cli.exe'
   if (-not (Test-Path -LiteralPath $cliExe -PathType Leaf))
   {
-    Show-ToolboxFailureToast -Title '× OCR 失败' -Message '未找到 out\toolbox-cli.exe，请先运行 Build-Toolbox.ps1' | Out-Null
+    Show-ToolboxFailureToast -Title '× OCR 失败' -Message '未找到 out\axionbox-cli.exe，请先运行 Build-AxionBox.ps1' | Out-Null
     exit 0
   }
   Add-Type -TypeDefinition @"
@@ -274,7 +274,7 @@ public static class WinRtOcrClipSeq {
   $baseline = [WinRtOcrClipSeq]::GetClipboardSequenceNumber()
   if (-not (Invoke-ScreenClip)) { Invoke-WinShiftS }
 
-  $tmpPng = Join-Path ([IO.Path]::GetTempPath()) ("lat3ncy-ocr-winrt-{0}.png" -f [guid]::NewGuid().ToString('N'))
+  $tmpPng = Join-Path ([IO.Path]::GetTempPath()) ("axionbox-ocr-winrt-{0}.png" -f [guid]::NewGuid().ToString('N'))
   try
   {
     $deadline = [DateTime]::UtcNow.AddSeconds(60)

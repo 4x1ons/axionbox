@@ -11,8 +11,8 @@ from datetime import datetime, timezone, timedelta
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tools'))
-import toolbox_capture_activity as activity
-import toolbox_status as status
+import axionbox_capture_activity as activity
+import axionbox_status as status
 import test_capture as fixtures
 
 
@@ -25,7 +25,7 @@ class CaptureReceiptTests(unittest.TestCase):
         self.ps('''$options=Get-ToolboxCaptureOptions Screenshot $Repo
 $options.ExtraDirectory='PRIVATE_DIRECTORY_SENTINEL'
 $s=New-ToolboxCaptureSession Screenshot $options $Repo
-$path=Join-Path $Repo '.toolbox-state/capture-result-screenshot.json'
+$path=Join-Path $Repo '.axionbox-state/capture-result-screenshot.json'
 $r=Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
 if($r.state -ne 'waiting' -or $r.id -ne $s.id){throw 'initial receipt missing'}
 if([IO.File]::ReadAllText($path).Contains('PRIVATE_DIRECTORY_SENTINEL')){throw 'directory leaked'}
@@ -40,7 +40,7 @@ if($r.state -ne 'processing_disabled' -or $r.clipboard -ne 'off' -or $r.extra_co
 $a=New-ToolboxCaptureSession Record $options $Repo
 $b=New-ToolboxCaptureSession Record $options $Repo
 Set-ToolboxCaptureResult $Repo Record $a.id completed none success success
-$path=Join-Path $Repo '.toolbox-state/capture-result-record.json'
+$path=Join-Path $Repo '.axionbox-state/capture-result-record.json'
 $r=Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
 if($r.id -ne $b.id -or $r.state -ne 'waiting'){throw 'old worker replaced receipt'}
 $b.deadlineUtc=[DateTime]::UtcNow.AddSeconds(-1).ToString('o')
@@ -58,7 +58,7 @@ $source=Join-Path $Repo 'PRIVATE_FILENAME_SENTINEL.png';[IO.File]::WriteAllText(
 $r=Complete-ToolboxCapture $source $options $Repo Screenshot {$true}
 if($r.state -ne 'partial' -or $r.clipboard -ne 'failed' -or $r.extra_copy -ne 'success'){throw 'partial result lost'}
 Set-ToolboxCaptureResult $Repo Screenshot $s.id $r.state none $r.clipboard $r.extra_copy
-$text=[IO.File]::ReadAllText((Join-Path $Repo '.toolbox-state/capture-result-screenshot.json'))
+$text=[IO.File]::ReadAllText((Join-Path $Repo '.axionbox-state/capture-result-screenshot.json'))
 if($text -match 'PRIVATE_|fixed fixture'){throw 'receipt leaked private data'}
 ''')
 
@@ -72,7 +72,7 @@ $s=New-ToolboxCaptureSession Record $options $Repo
 $dir=Join-Path $Repo 'fixed-captures';[void][IO.Directory]::CreateDirectory($dir)
 [IO.File]::WriteAllText((Join-Path $dir 'fixed-record.mp4'),'fixed fixture bytes')
 & (Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe') -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $Repo 'tools/raycast-scripts/capture/watch-save.ps1') -Mode Record -SessionId $s.id
-$r=Get-Content -LiteralPath (Join-Path $Repo '.toolbox-state/capture-result-record.json') -Raw | ConvertFrom-Json
+$r=Get-Content -LiteralPath (Join-Path $Repo '.axionbox-state/capture-result-record.json') -Raw | ConvertFrom-Json
 if($r.state -ne 'completed' -or $r.extra_copy -ne 'success' -or $r.clipboard -ne 'off'){throw 'observer did not finish'}
 if(@(Get-ChildItem (Join-Path $Repo 'copies') -Filter '*.mp4').Count -ne 1){throw 'private copy missing'}
 ''')
@@ -81,7 +81,7 @@ if(@(Get-ChildItem (Join-Path $Repo 'copies') -Filter '*.mp4').Count -ne 1){thro
 class CaptureActivityPrivacyTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
-        self.root=Path(self.temp.name);self.state=self.root/'.toolbox-state';self.state.mkdir()
+        self.root=Path(self.temp.name);self.state=self.root/'.axionbox-state';self.state.mkdir()
         self.now=datetime(2026,11,23,tzinfo=timezone.utc)
         self.session={'version':1,'id':'a'*32,'mode':'Screenshot','deadlineUtc':(self.now+timedelta(seconds=30)).isoformat(),'options':{'ExtraDirectory':'PRIVATE_SENTINEL'}}
         self.result={'version':1,'id':'a'*32,'mode':'Screenshot','state':'completed','reason':'none','clipboard':'success','extra_copy':'off','updated_utc':self.now.isoformat(),'file':'PRIVATE_SENTINEL'}

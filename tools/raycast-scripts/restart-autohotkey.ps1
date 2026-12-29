@@ -29,7 +29,7 @@ if (-not (Test-Path -LiteralPath $mainScript -PathType Leaf))
 
 $resolvedMainScript = (Resolve-Path -LiteralPath $mainScript).Path
 $toolboxStartupRoot = Join-Path $repositoryRoot 'tools\startup'
-. (Join-Path $toolboxStartupRoot 'ToolboxProcess.ps1')
+. (Join-Path $toolboxStartupRoot 'AxionBoxProcess.ps1')
 
 function Resolve-AutoHotkeyV2Executable
 {
@@ -130,7 +130,7 @@ function Get-ToolboxAutoHotkeyProcess
   } catch {}
 
   # CIM 不可用时的兜底：绝不按进程名杀进程。
-  # 机器上属于其它项目的 AHK 脚本会被一起干掉 —— 这正是 tools/startup/ToolboxProcess.ps1
+  # 机器上属于其它项目的 AHK 脚本会被一起干掉 —— 这正是 tools/startup/AxionBoxProcess.ps1
   # 开头写明的「Matching by process name alone is wrong」。
   # 这里只回答一个能被证据支撑的问题：现在到底有没有任何 AutoHotkey 在跑。
   $named = @(Get-Process -ErrorAction SilentlyContinue |
@@ -139,7 +139,7 @@ function Get-ToolboxAutoHotkeyProcess
 
   $markerState = 'unknown'
   try {
-    . (Join-Path $toolboxStartupRoot 'ToolboxProcess.ps1')
+    . (Join-Path $toolboxStartupRoot 'AxionBoxProcess.ps1')
     $markerState = Get-ToolboxInstanceMarkerState -MainScript $resolvedMainScript
   } catch {}
 
@@ -217,7 +217,7 @@ if (-not $reloadedProcesses)
   # CIM 可能仍然不可用：实例标记是权威来源，且不依赖 WMI。
   $markerState = 'unknown'
   try {
-    . (Join-Path $toolboxStartupRoot 'ToolboxProcess.ps1')
+    . (Join-Path $toolboxStartupRoot 'AxionBoxProcess.ps1')
     $markerState = Get-ToolboxInstanceMarkerState -MainScript $resolvedMainScript
   } catch {}
   if ($markerState -ne 'present')

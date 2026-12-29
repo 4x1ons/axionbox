@@ -18,17 +18,17 @@
 
 ```powershell
 # 首次使用：构建、发布 .NET 10 工具集并一键部署 WinUI IME HUD
-.\scripts\Build-Toolbox.ps1 -DeployWinUi
+.\scripts\Build-AxionBox.ps1 -DeployWinUi
 
-# 注册看护任务（toolbox-bg.exe，普通权限）并清理旧版 Theme-* 计划任务（需管理员终端）
+# 注册看护任务（axionbox-bg.exe，普通权限）并清理旧版 Theme-* 计划任务（需管理员终端）
 # 如需同时将电源策略守护进程隔离部署到 %ProgramFiles%，追加 -InstallElevatedPowerPolicy
-.\scripts\Install-Toolbox.ps1
+.\scripts\Install-AxionBox.ps1
 
 # 以后手动启动或重启
 .\tools\raycast-scripts\restart-autohotkey.ps1
 ```
 
-主题调度（`ThemeHostedService`）已内置于常驻的 `ImeHudWinUi.exe`，不再依赖 5 个独立计划任务；摇鼠寻标（`CursorSizeHost.exe`）、统一 CLI（`out\toolbox-cli.exe`）与无窗看护启动器（`out\toolbox-bg.exe`）均由 `Toolbox.sln` 构建。`Install-Toolbox.ps1` 同时启用 `.githooks/post-merge`，后续 `git pull` 拉到 C# 变更时自动按需构建部署。电源策略和 RGB 灯光按需启用，详见各模块文档。
+主题调度（`ThemeHostedService`）已内置于常驻的 `ImeHudWinUi.exe`，不再依赖 5 个独立计划任务；摇鼠寻标（`CursorSizeHost.exe`）、统一 CLI（`out\axionbox-cli.exe`）与无窗看护启动器（`out\axionbox-bg.exe`）均由 `AxionBox.sln` 构建。`Install-AxionBox.ps1` 同时启用 `.githooks/post-merge`，后续 `git pull` 拉到 C# 变更时自动按需构建部署。电源策略和 RGB 灯光按需启用，详见各模块文档。
 
 ## 打开设置
 

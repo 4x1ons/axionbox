@@ -2,17 +2,17 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 
-namespace Lat3ncyToolbox.PowerPolicyHost;
+namespace AxionBox.PowerPolicyHost;
 
 /// <summary>
 /// Standalone compiled .NET 10 elevated power-policy daemon designed to be staged under
-/// `%ProgramFiles%\Lat3ncyToolbox\PowerPolicy\` (read-only for standard users).
+/// `%ProgramFiles%\AxionBox\PowerPolicy\` (read-only for standard users).
 /// Permanently eliminates S01 (UAC bypass via user-writable PowerShell scripts), Run-PowerPolicy.vbs,
 /// runtime Add-Type compilation, PS 5.1/7 timezone drift, and Get-Process handle leaks.
 /// </summary>
 internal static class Program
 {
-    private const string ResidentMutexName = @"Global\Lat3ncyToolbox-PowerPolicy-v2";
+    private const string ResidentMutexName = @"Global\AxionBox-PowerPolicy-v2";
 
     private static readonly string[] DefaultWakeWhitelist =
     [
@@ -77,7 +77,7 @@ internal static class Program
         bool? lastEnabled = null;
         int? lastObservedLid = reg.Lid is 0 or 1 ? reg.Lid : null;
         string? lastConfigHash = null;
-        string controlsPath = Path.Combine(PowerPolicyInfra.CanonicalizePath(repoRoot), ".toolbox-controls.json");
+        string controlsPath = Path.Combine(PowerPolicyInfra.CanonicalizePath(repoRoot), ".axionbox-controls.json");
         long lastControlsMtime = -1, lastControlsSize = -1;
         bool cachedEnabled = true;
         long lastConfigMtime = -1, lastConfigSize = -1;
@@ -145,7 +145,7 @@ internal static class Program
 
                     bool caffeine = IsCaffeineActive(cfg.CoffeeDir);
                     if (caffeine)
-                        PowerNativeInterop.HoldSystemRequired("Lat3ncyToolbox Caffeine active");
+                        PowerNativeInterop.HoldSystemRequired("AxionBox Caffeine active");
                     else
                         PowerNativeInterop.ReleaseSystemRequired();
 

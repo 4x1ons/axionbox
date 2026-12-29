@@ -1,5 +1,5 @@
 # Runtime operations are deliberately separate from the file transaction tests.
-. (Join-Path $PSScriptRoot 'ToolboxProcess.ps1')
+. (Join-Path $PSScriptRoot 'AxionBoxProcess.ps1')
 
 function Invoke-ToolboxReleaseProcess {
     param([string]$Exe,[string[]]$Arguments,[int]$TimeoutMs=30000)
@@ -48,13 +48,13 @@ public static class ToolboxReleaseHudProbe {
  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr hwnd,uint msg,IntPtr wp,ref CopyData data,uint flags,uint timeout,out IntPtr result);
  public static int Owner() {
-  IntPtr hwnd=FindWindow("Lat3ncyImeHudWinUi","Lat3ncyImeHudWinUi");uint pid;
+  IntPtr hwnd=FindWindow("AxionBoxImeHud","AxionBoxImeHud");uint pid;
   if(hwnd==IntPtr.Zero)return 0;GetWindowThreadProcessId(hwnd,out pid);return (int)pid;
  }
  public static bool Ping(int expectedPid) { return Send(expectedPid,"PING"); }
  public static bool Quit(int expectedPid) { return Send(expectedPid,"QUIT"); }
  static bool Send(int expectedPid,string command) {
-  IntPtr hwnd=FindWindow("Lat3ncyImeHudWinUi","Lat3ncyImeHudWinUi");uint pid;
+  IntPtr hwnd=FindWindow("AxionBoxImeHud","AxionBoxImeHud");uint pid;
   if(hwnd==IntPtr.Zero)return false;
   GetWindowThreadProcessId(hwnd,out pid);if(pid!=expectedPid)return false;
   IntPtr buffer=Marshal.StringToHGlobalUni(command);
@@ -131,7 +131,7 @@ function Start-ToolboxReleaseRuntime {
     param([string]$Repo)
     $hostExe=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     Invoke-ToolboxReleaseProcess $hostExe @('-NoProfile','-ExecutionPolicy','Bypass','-File',
-        (Join-Path $Repo 'tools\startup\Start-Toolbox.ps1'),'-NoToast','-MaxAttempts','1','-StartupWaitSeconds','15')
+        (Join-Path $Repo 'tools\startup\Start-AxionBox.ps1'),'-NoToast','-MaxAttempts','1','-StartupWaitSeconds','15')
 }
 
 function Test-ToolboxReleaseRuntime {

@@ -57,7 +57,7 @@
 
 ## 配置备份与迁移
 
-`python tools/toolbox_config_transfer.py --export` 生成非敏感设置备份；`--preview <file>` 逐项显示当前值与拟写入值及冲突，`--apply <file>` 才写入。备份不包含凭证、密钥、原始 TOML 或日志；旧版备份在读取时迁移。详见[安装、更新与回滚](../../docs/RELEASING.md)。
+`python tools/axionbox_config_transfer.py --export` 生成非敏感设置备份；`--preview <file>` 逐项显示当前值与拟写入值及冲突，`--apply <file>` 才写入。备份不包含凭证、密钥、原始 TOML 或日志；旧版备份在读取时迁移。详见[安装、更新与回滚](../../docs/RELEASING.md)。
 
 ## 厂商密钥
 
@@ -67,9 +67,9 @@
 
 ## 需要重载的设置
 
-待重载状态保存在 `.toolbox-state/reload-pending.json`，跨窗口保留；左侧导航底部仅在有待应用配置时显示 **重载**。点击先保存草稿，再通过固定 IPC 由现有 AHK 线程启动一次性工作进程，不增加常驻线程。
+待重载状态保存在 `.axionbox-state/reload-pending.json`，跨窗口保留；左侧导航底部仅在有待应用配置时显示 **重载**。点击先保存草稿，再通过固定 IPC 由现有 AHK 线程启动一次性工作进程，不增加常驻线程。
 
-工作进程只接受 power/theme/rgb 固定操作，并校验请求期限、HUD 路径/PID/创建时间、配置修订和任务所属仓库。电源调用已有的心跳验证重载流程；主题只更新当前仓库已安装的计划，不切换桌面；RGB 只重启当前仓库拥有的 RGB-Ambient 任务，不按进程名全局结束进程，不启动 OpenRGB。禁用功能或归属不明时保留待重载状态。成功结果只清除对应且未再修改的配置；失败保留重试入口。
+工作进程只接受 power/theme/rgb 固定操作，并校验请求期限、HUD 路径/PID/创建时间、配置修订和任务所属仓库。电源调用已有的心跳验证重载流程；主题只更新当前仓库已安装的计划，不切换桌面；RGB 只重启当前仓库拥有的 AxionBox-RgbAmbient 任务，不按进程名全局结束进程，不启动 OpenRGB。禁用功能或归属不明时保留待重载状态。成功结果只清除对应且未再修改的配置；失败保留重试入口。
 
 ## 维护操作
 
@@ -87,7 +87,7 @@
 
 ## 存储与兼容
 
-非敏感基础偏好和写锁位于 Git 忽略的 `.toolbox-state/`；功能开关/键位在根目录 `.toolbox-controls.json`。旧 `%LOCALAPPDATA%/lat3ncy-toolbox/preferences/<仓库身份>/preferences.json` 仅在新文件缺失时只读兼容，首次保存迁移，原文件不删改。仓库内状态目录修复 Low 完整性 apphost 无法写用户目录锁导致的开关回弹，无需提权或修改完整性标签。
+非敏感基础偏好和写锁位于 Git 忽略的 `.axionbox-state/`；功能开关/键位在根目录 `.axionbox-controls.json`。旧 `%LOCALAPPDATA%/axionbox/preferences/<仓库身份>/preferences.json` 仅在新文件缺失时只读兼容，首次保存迁移，原文件不删改。仓库内状态目录修复 Low 完整性 apphost 无法写用户目录锁导致的开关回弹，无需提权或修改完整性标签。
 
 九份 TOML 按固定白名单编辑，保留未知字段、注释、BOM/换行和凭证。133 项全部可编辑，已移除 3 项失效的旧兼容字段。原始模型、安装项和硬件操作不会由自动保存触发。
 

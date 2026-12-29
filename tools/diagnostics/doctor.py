@@ -29,7 +29,7 @@ def load_file(name: str, path: Path):
 
 
 support = load_file('toolbox_support_bundle', Path(__file__).with_name('support_bundle.py'))
-preferences = load_file('toolbox_diagnostic_preferences', ROOT/'tools/toolbox_preferences.py')
+preferences = load_file('toolbox_diagnostic_preferences', ROOT/'tools/axionbox_preferences.py')
 
 
 def config_summary(path: Path, component: str) -> dict:
@@ -232,9 +232,9 @@ def collect(*, include_logs: bool = True) -> dict:
         else:
             modules[name] = inspect_runtime(name, spec)
     logs = {name: log_summary(path, name) for name, path in {
-        'translate': Path(os.environ.get('TEMP', '.'))/'lat3ncy-translate.log',
+        'translate': Path(os.environ.get('TEMP', '.'))/'axionbox-translate.log',
         'tts': ROOT/MODULES['tts']/'tts.log', 'ocr': ROOT/MODULES['ocr']/'.debug.log',
-        'startup': Path(os.environ.get('LOCALAPPDATA', Path.home()/'AppData/Local'))/'lat3ncy-toolbox/startup.log'}.items()} if include_logs else {}
+        'startup': Path(os.environ.get('LOCALAPPDATA', Path.home()/'AppData/Local'))/'axionbox/startup.log'}.items()} if include_logs else {}
     attention = (any(item['status'] == 'invalid' for item in configs.values())
                  or any(item['status'] not in {'ok', 'not-applicable'} for item in modules.values())
                  or not runtime.get('residents')

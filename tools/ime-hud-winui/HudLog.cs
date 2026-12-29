@@ -1,12 +1,12 @@
 using System.Text;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>
 /// WinExe 没有控制台，结果写日志文件。
 ///
 /// 写两个位置：
-///   1. %LOCALAPPDATA%\lat3ncy-toolbox\ImeHudWinUi.log —— 主日志，不会被 Temp 清理
+///   1. %LOCALAPPDATA%\axionbox\ImeHudWinUi.log —— 主日志，不会被 Temp 清理
 ///   2. %TEMP%\ImeHudWinUi.log —— 兼容旧路径
 /// 任何一处写失败都静默跳过，不影响 HUD。
 /// 第二个进程（转发命令）也走这里，只能追加。
@@ -35,7 +35,7 @@ internal static class HudLog
             string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             if (!string.IsNullOrEmpty(localAppData))
             {
-                string dir = System.IO.Path.Combine(localAppData, "lat3ncy-toolbox");
+                string dir = System.IO.Path.Combine(localAppData, "axionbox");
                 System.IO.Directory.CreateDirectory(dir);
                 list.Add(System.IO.Path.Combine(dir, "ImeHudWinUi.log"));
             }

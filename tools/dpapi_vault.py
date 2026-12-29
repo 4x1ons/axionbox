@@ -1,8 +1,8 @@
-"""Windows DPAPI CurrentUser credential vault compatible with Toolbox.Core CredentialStore.
+"""Windows DPAPI CurrentUser credential vault compatible with AxionBox.Core CredentialStore.
 
 Uses crypt32.dll CryptProtectData/CryptUnprotectData with the exact entropy
-b"Lat3ncyToolbox.CredentialStore.v1" and stores an encrypted UTF-8 JSON object
-at %LOCALAPPDATA%\\lat3ncy-toolbox\\credentials.dpapi. Pure stdlib; never logs secrets.
+b"AxionBox.CredentialStore.v1" and stores an encrypted UTF-8 JSON object
+at %LOCALAPPDATA%\\axionbox\\credentials.dpapi. Pure stdlib; never logs secrets.
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from pathlib import Path
 import sys
 import uuid
 
-_ENTROPY = b"Lat3ncyToolbox.CredentialStore.v1"
+_ENTROPY = b"AxionBox.CredentialStore.v1"
 _CRYPTPROTECT_UI_FORBIDDEN = 0x1
 _MAX_VAULT_BYTES = 256 * 1024
 
@@ -31,13 +31,13 @@ def _make_blob(data: bytes) -> tuple[_DataBlob, ctypes.Array[ctypes.c_char]]:
 def vault_path(override: str | Path | None = None) -> Path:
     if override is not None:
         return Path(override)
-    env_override = os.environ.get("LAT3NCY_CREDENTIAL_VAULT", "").strip()
+    env_override = os.environ.get("AXIONBOX_CREDENTIAL_VAULT", "").strip()
     if env_override:
         return Path(env_override)
     local = os.environ.get("LOCALAPPDATA") or str(
         Path(os.environ.get("USERPROFILE", str(Path.home()))) / "AppData" / "Local"
     )
-    return Path(local) / "lat3ncy-toolbox" / "credentials.dpapi"
+    return Path(local) / "axionbox" / "credentials.dpapi"
 
 
 def _setup_win32():
@@ -101,7 +101,7 @@ def protect(plain: bytes) -> bytes:
     out_blob = _DataBlob()
     if not crypt32.CryptProtectData(
         ctypes.byref(in_blob),
-        "Lat3ncyToolbox",
+        "AxionBox",
         ctypes.byref(ent_blob),
         None,
         None,
@@ -117,7 +117,7 @@ def protect(plain: bytes) -> bytes:
 
 
 def load_all(path: str | Path | None = None) -> dict[str, str]:
-    if sys.platform != "win32" or os.environ.get("LAT3NCY_DISABLE_DPAPI_VAULT") == "1":
+    if sys.platform != "win32" or os.environ.get("AXIONBOX_DISABLE_DPAPI_VAULT") == "1":
         return {}
     target = vault_path(path)
     try:
@@ -169,7 +169,7 @@ def get_secret(key: str, path: str | Path | None = None) -> str:
 
 
 def remove_keys(keys: set[str] | frozenset[str], path: str | Path | None = None) -> bool:
-    if sys.platform != "win32" or os.environ.get("LAT3NCY_DISABLE_DPAPI_VAULT") == "1":
+    if sys.platform != "win32" or os.environ.get("AXIONBOX_DISABLE_DPAPI_VAULT") == "1":
         return False
     target = vault_path(path)
     if not target.is_file():

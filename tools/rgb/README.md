@@ -2,7 +2,7 @@
 
 桌面实时取色 -> 技嘉 B550M DS3H 风扇（OpenRGB TCP `127.0.0.1:6742`） + Hi75 键盘（纯 Win32 HID `Col06` Feature Report）。
 
-已全面迁入零外部依赖的 **原生 C# `.NET 10`** 实现（`src/Toolbox.Core/Rgb/`），旧 Python 实现（`ambient.py`、`hi75.py`、`lib/`、`lib_hid/`）已退役。OpenRGB 由官方 Windows 系统服务常驻，`toolbox-bg.exe` 不启动也不停止 OpenRGB 服务。
+已全面迁入零外部依赖的 **原生 C# `.NET 10`** 实现（`src/AxionBox.Core/Rgb/`），旧 Python 实现（`ambient.py`、`hi75.py`、`lib/`、`lib_hid/`）已退役。OpenRGB 由官方 Windows 系统服务常驻，`axionbox-bg.exe` 不启动也不停止 OpenRGB 服务。
 
 ## 架构
 
@@ -23,8 +23,8 @@ PawnIO（winget）
        配置：C:\Program Files\OpenRGB\service_config\
        监听 127.0.0.1:6742
 登录 +15s
-  -> 任务 RGB-Ambient（当前用户、普通权限、无窗口 GUI 子系统）
-       out\toolbox-bg.exe rgb-ambient
+  -> 任务 AxionBox-RgbAmbient（当前用户、普通权限、无窗口 GUI 子系统）
+       out\axionbox-bg.exe rgb-ambient
 ```
 
 ## 文件
@@ -34,15 +34,15 @@ PawnIO（winget）
 * `Start-OpenRGB.ps1` / `Stop-OpenRGB.ps1` — 启动 / 停止 OpenRGB 系统服务（日常不要调用 Stop）
 * `RgbRuntime.ps1` — 进程与计划任务归属校验、跨进程互斥体与退出旗标工具
 * `Check-RgbRuntime.ps1` / `rgb_runtime.py` / `test_runtime.py` — 跨语言互斥体与退出旗标契约及离线测试
-* `Start-Ambient.ps1` — 无窗口拉起 `out\toolbox-bg.exe rgb-ambient` 后立刻返回；已在跑则复用
+* `Start-Ambient.ps1` — 无窗口拉起 `out\axionbox-bg.exe rgb-ambient` 后立刻返回；已在跑则复用
 * `Stop-Ambient.ps1` — 先写本仓库的 `rgb-quit-<scope>.flag` 让原生服务推 Direct 全黑再退出；失败才强杀 verified 进程
-* `Install-Ambient.ps1` — 注册/更新/卸载登录任务 `\RGB-Ambient`（直接执行 `out\toolbox-bg.exe rgb-ambient`，+15s 等 DWM）
-* `../raycast-scripts/toggle-rgb.ps1` — Raycast `Toggle RGB Lights` 单切换。只动 `%LOCALAPPDATA%\lat3ncy-toolbox\rgb-disabled.flag`
+* `Install-Ambient.ps1` — 注册/更新/卸载登录任务 `\AxionBox-RgbAmbient`（直接执行 `out\axionbox-bg.exe rgb-ambient`，+15s 等 DWM）
+* `../raycast-scripts/toggle-rgb.ps1` — Raycast `Toggle RGB Lights` 单切换。只动 `%LOCALAPPDATA%\axionbox\rgb-disabled.flag`
 
 也可以通过统一安装脚本注册原生 RGB 任务：
 
 ```powershell
-.\scripts\Install-Toolbox.ps1 -InstallNativeRgbAmbient
+.\scripts\Install-AxionBox.ps1 -InstallNativeRgbAmbient
 ```
 
 ## 捕获后端（`capture.backend`）
@@ -53,11 +53,11 @@ PawnIO（winget）
 
 ## 进程归属与并发
 
-启动、停止、安装、设置重载和 Raycast 切换共用跨会话控制互斥体 `Global\Lat3ncyRgbControl-v1`；硬件写入者另持全局互斥体 `Global\Lat3ncyRgbHardwareWriter-v1`，覆盖退出时推黑及一次性设备命令。
+启动、停止、安装、设置重载和 Raycast 切换共用跨会话控制互斥体 `Global\AxionBox-RgbControl-v1`；硬件写入者另持全局互斥体 `Global\AxionBox-RgbHardwareWriter-v1`，覆盖退出时推黑及一次性设备命令。
 
 退出请求使用 `rgb-quit-<scope>.flag`（仓库绝对路径 SHA-256 前 24 位），包含请求 ID、有效期和每个目标的 PID/创建时间；新进程、过期请求和其他仓库不会响应。`rgb-disabled.flag` 保存当前用户的全黑偏好。
 
-`scripts\Build-Toolbox.ps1` 在 `[3/4]` 发布前会自动检测并优雅暂停本仓库运行中的原生 `RGB-Ambient`（避免锁住 `out\Toolbox.Core.dll` 导致 `MSB3027`），并在发布完成后自动恢复。
+`scripts\Build-AxionBox.ps1` 在 `[3/4]` 发布前会自动检测并优雅暂停本仓库运行中的原生 `AxionBox-RgbAmbient`（避免锁住 `out\AxionBox.Core.dll` 导致 `MSB3027`），并在发布完成后自动恢复。
 
 离线测试：
 
@@ -70,13 +70,13 @@ python -S -m unittest discover -s tools/validation -p test_rgb_ownership.py -v
 
 ```powershell
 # 查看状态、检测硬件、合成帧基准测试
-.\out\toolbox-cli.exe rgb status
-.\out\toolbox-cli.exe rgb devices
-.\out\toolbox-cli.exe rgb bench --frames 20
+.\out\axionbox-cli.exe rgb status
+.\out\axionbox-cli.exe rgb devices
+.\out\axionbox-cli.exe rgb bench --frames 20
 
 # 实时抓屏 dry-run（可选 --backend bitblt|wgc|auto）
-.\out\toolbox-cli.exe rgb dry-run --seconds 3 --backend bitblt
-.\out\toolbox-cli.exe rgb dry-run --seconds 3 --backend wgc
+.\out\axionbox-cli.exe rgb dry-run --seconds 3 --backend bitblt
+.\out\axionbox-cli.exe rgb dry-run --seconds 3 --backend wgc
 
 # 启停常驻
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/rgb/Start-Ambient.ps1
@@ -86,12 +86,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/rgb/Stop-Ambient.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/raycast-scripts/toggle-rgb.ps1
 
 # Ambient 未运行时一次性推黑
-.\out\toolbox-cli.exe rgb lights-off
+.\out\axionbox-cli.exe rgb lights-off
 ```
 
 ## 排错
 
 * `HidD_SetFeature 0x01` → 确认使用 `Col06`（`UsagePage 0xFF00`、`520B`），关闭官方驱动并避免 OpenRGB 占用 Hi75。
 * `OpenRGB unreachable` → 确认 `Get-Service OpenRGB` 为 Running，不要打开 OpenRGB GUI 抢设备。
-* `BitBlt capture failed` / `WGC initial frame timed out` → 当前无可用交互桌面（Session 0 / 锁屏），压测请用 `toolbox-cli rgb bench`。
+* `BitBlt capture failed` / `WGC initial frame timed out` → 当前无可用交互桌面（Session 0 / 锁屏），压测请用 `axionbox-cli rgb bench`。
 * 关机推黑：隐藏窗口监听 `WM_QUERYENDSESSION` / `WM_ENDSESSION` 尽力推黑；硬断电需 BIOS 开启 `ErP Ready` 并关闭 S5 灯效。

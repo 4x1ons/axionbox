@@ -1,4 +1,4 @@
-﻿# Lat3ncy Notify - Raycast Adapter
+﻿# AxionBox Notify - Raycast Adapter
 # Raycast 生产通知只走系统 Toast；旧 HUD CLI / Show-ToolboxNotify 已删除。
 try {
   [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -93,7 +93,7 @@ function Get-ToolboxNotifyMode
 function Show-ToolboxSuccessToast
 {
   param(
-    [string] $Title = 'Lat3ncy Toolbox',
+    [string] $Title = 'AxionBox',
     [string] $Message = ''
   )
   if ((Get-ToolboxNotifyMode) -cne 'success') { return $false }
@@ -103,7 +103,7 @@ function Show-ToolboxSuccessToast
 function Show-ToolboxFailureToast
 {
   param(
-    [string] $Title = 'Lat3ncy Toolbox',
+    [string] $Title = 'AxionBox',
     [string] $Message = ''
   )
   if ((Get-ToolboxNotifyMode) -ceq 'silent') { return $false }
@@ -113,7 +113,7 @@ function Show-ToolboxFailureToast
 function Show-SystemToast
 {
   param(
-    [string] $Title = 'Lat3ncy Toolbox',
+    [string] $Title = 'AxionBox',
     [string] $Message = ''
   )
 
@@ -124,7 +124,7 @@ function Show-SystemToast
     {
       return $false
     }
-    $cliExe = Join-Path $repositoryRoot 'out\toolbox-cli.exe'
+    $cliExe = Join-Path $repositoryRoot 'out\axionbox-cli.exe'
     if (Test-Path -LiteralPath $cliExe -PathType Leaf)
     {
       if (Start-ToolboxNotifyProcess -FilePath $cliExe -Arguments @('toast', '--title', $Title, '--message', $Message))
@@ -148,7 +148,7 @@ function Show-SystemToast
     }
 
     # 跨版本或子进程兜底：参数写入带 BOM 的 UTF-8 临时脚本，防止 powershell.exe 按 ANSI(GBK) 读取
-    $runnerPath = Join-Path ([IO.Path]::GetTempPath()) ("lat3ncy-toast-{0}.ps1" -f [guid]::NewGuid().ToString('n'))
+    $runnerPath = Join-Path ([IO.Path]::GetTempPath()) ("axionbox-toast-{0}.ps1" -f [guid]::NewGuid().ToString('n'))
     $runner = @(
       'param([string]$ToastScript, [string]$Title, [string]$Message)',
       '& $ToastScript -Title $Title -Message $Message'

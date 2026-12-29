@@ -1,7 +1,7 @@
 #Requires AutoHotkey v2.0
 #Include speak-selected-text.ahk
 #Include translate-selected-text.ahk
-#Include ..\..\shared\notify\toolbox-instance.ahk
+#Include ..\..\shared\notify\axionbox-instance.ahk
 #Include ..\..\shared\notify\translation-panel.ahk
 #Include ..\..\shared\notify\run-nowindow.ahk
 
@@ -35,7 +35,7 @@ class TextWorkflow {
         if IsObject(this.Window)
             return
         repo := TranslateSelectedText.RepoDir()
-        this.Window := Gui("-Caption +ToolWindow", "Lat3ncyToolboxText-" ToolboxInstance.Hash(repo))
+        this.Window := Gui("-Caption +ToolWindow", "AxionBoxText-" ToolboxInstance.Hash(repo))
         this.Window.Show("Hide w1 h1")
         this.AllowMessages(A_ScriptHwnd)
         this.AllowMessages(this.Window.Hwnd)

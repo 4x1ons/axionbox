@@ -1,4 +1,4 @@
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>
 /// 翻译面板骨架协议。走现有 Renderer 的 WM_COPYDATA，不接线 AHK，不接翻译后端。

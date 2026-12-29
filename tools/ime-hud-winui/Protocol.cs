@@ -2,11 +2,11 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>
 /// IME 状态协议。窗口标题 / 类名 / mutex 只认本 Renderer。
-/// 只查找 Lat3ncyImeHudWinUi，不查找其他窗口。
+/// 只查找 AxionBoxImeHud，不查找其他窗口。
 ///
 /// STATE|&lt;CN|EN|CAPS&gt;|&lt;x&gt;|&lt;y&gt;|&lt;dpi&gt;|&lt;durationMs&gt;[|&lt;targetHwnd&gt;][|&lt;anchorSource&gt;]
 /// MOVE|&lt;CN|EN|CAPS&gt;|&lt;x&gt;|&lt;y&gt;|&lt;dpi&gt;|&lt;durationMs&gt;[|&lt;targetHwnd&gt;][|&lt;anchorSource&gt;]
@@ -19,9 +19,9 @@ namespace Lat3ncyToolbox.ImeHudWinUi;
 internal static class Protocol
 {
     public const int CopyDataId = 1;
-    public const string WindowClass = "Lat3ncyImeHudWinUi";
-    public const string WindowTitle = "Lat3ncyImeHudWinUi";
-    public const string MutexName = @"Local\Lat3ncyImeHudWinUi";
+    public const string WindowClass = "AxionBoxImeHud";
+    public const string WindowTitle = "AxionBoxImeHud";
+    public const string MutexName = @"Local\AxionBox-ImeHud";
 
     public const int DefaultDurationMs = 750;
     public const int MinDurationMs = 650;

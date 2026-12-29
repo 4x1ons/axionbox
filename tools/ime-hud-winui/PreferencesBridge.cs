@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
-using Lat3ncyToolbox.Core.Config;
-using Lat3ncyToolbox.Core.Ops;
+using AxionBox.Core.Config;
+using AxionBox.Core.Ops;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>Fixed local helper, JSON stdio, no shell, keys, clipboard or network.</summary>
 internal static class PreferencesBridge
@@ -68,7 +68,7 @@ internal static class PreferencesBridge
     public static async Task<JsonElement> RunCredentialsAsync(object? request, CancellationToken cancellation)
     {
         string repo = ResolveRepoRootOrThrow();
-        string? vaultOverride = ProbeTools != null ? Path.Combine(repo, ".toolbox-state", "probe-credentials.dpapi") : null;
+        string? vaultOverride = ProbeTools != null ? Path.Combine(repo, ".axionbox-state", "probe-credentials.dpapi") : null;
         JsonElement result = await Task.Run(() =>
         {
             cancellation.ThrowIfCancellationRequested();
@@ -332,29 +332,29 @@ internal static class PreferencesBridge
     internal static async Task VerifyIsolatedWritesAsync()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
-        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "tools", "toolbox_controls.py"))) directory = directory.Parent;
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "tools", "axionbox_controls.py"))) directory = directory.Parent;
         if (directory == null) throw new InvalidOperationException("probe_repo_missing");
         string repo = Path.Combine(directory.FullName, ".tmp", "settings-native-write-" + Guid.NewGuid().ToString("N"));
         string tools = Path.Combine(repo, "tools"); Directory.CreateDirectory(tools); Directory.CreateDirectory(Path.Combine(repo, "ahk"));
-        foreach (string file in new[] { "toolbox_preferences.py", "toolbox_controls.py", "toolbox_configuration.py", "configuration_schema.py", "toolbox_credentials.py", "toolbox_reload.py", "toolbox_capture_activity.py", "toolbox_settings_search.py" })
+        foreach (string file in new[] { "axionbox_preferences.py", "axionbox_controls.py", "axionbox_configuration.py", "configuration_schema.py", "axionbox_credentials.py", "axionbox_reload.py", "axionbox_capture_activity.py", "axionbox_settings_search.py" })
             await File.WriteAllBytesAsync(Path.Combine(tools, file), await File.ReadAllBytesAsync(Path.Combine(directory.FullName, "tools", file)));
         await File.WriteAllBytesAsync(Path.Combine(repo, "ahk", "shortcuts.ahk"), await File.ReadAllBytesAsync(Path.Combine(directory.FullName, "ahk", "shortcuts.ahk")));
         foreach (string module in new[] { "translate", "tts", "theme-scheduler" })
         { Directory.CreateDirectory(Path.Combine(tools, module)); await File.WriteAllTextAsync(Path.Combine(tools, module, "config.toml"), "# isolated probe; no credentials\n"); }
         async Task<JsonElement> Run(string file, object? request, params string[] args) =>
             await RunHelperAsync(file, request, CancellationToken.None, args, 262144, tools);
-        JsonElement initial = await Run("toolbox_controls.py", null);
-        JsonElement off = await Run("toolbox_controls.py", new { revision = initial.GetProperty("revision").GetString(), changes = new { module_theme_enabled = false } });
-        JsonElement read = await Run("toolbox_controls.py", null);
+        JsonElement initial = await Run("axionbox_controls.py", null);
+        JsonElement off = await Run("axionbox_controls.py", new { revision = initial.GetProperty("revision").GetString(), changes = new { module_theme_enabled = false } });
+        JsonElement read = await Run("axionbox_controls.py", null);
         if (read.GetProperty("values").GetProperty("module_theme_enabled").GetBoolean()) throw new InvalidOperationException("probe_switch_reverted");
-        await Run("toolbox_controls.py", new { revision = off.GetProperty("revision").GetString(), changes = new { module_theme_enabled = true } });
-        JsonElement prefs = await Run("toolbox_preferences.py", null);
-        await Run("toolbox_preferences.py", new { revision = prefs.GetProperty("revision").GetString(), changes = new { translate = new { target_language = "en" } } });
-        if ((await Run("toolbox_preferences.py", null)).GetProperty("values").GetProperty("translate").GetProperty("target_language").GetString() != "en")
+        await Run("axionbox_controls.py", new { revision = off.GetProperty("revision").GetString(), changes = new { module_theme_enabled = true } });
+        JsonElement prefs = await Run("axionbox_preferences.py", null);
+        await Run("axionbox_preferences.py", new { revision = prefs.GetProperty("revision").GetString(), changes = new { translate = new { target_language = "en" } } });
+        if ((await Run("axionbox_preferences.py", null)).GetProperty("values").GetProperty("translate").GetProperty("target_language").GetString() != "en")
             throw new InvalidOperationException("probe_preference_not_saved");
-        JsonElement config = await Run("toolbox_configuration.py", null, "--module", "theme");
-        await Run("toolbox_configuration.py", new { revision = config.GetProperty("revision").GetString(), changes = new Dictionary<string, object> { ["general.show_notification"] = true } }, "--module", "theme");
-        if (!(await Run("toolbox_configuration.py", null, "--module", "theme")).GetProperty("fields").EnumerateArray()
+        JsonElement config = await Run("axionbox_configuration.py", null, "--module", "theme");
+        await Run("axionbox_configuration.py", new { revision = config.GetProperty("revision").GetString(), changes = new Dictionary<string, object> { ["general.show_notification"] = true } }, "--module", "theme");
+        if (!(await Run("axionbox_configuration.py", null, "--module", "theme")).GetProperty("fields").EnumerateArray()
             .First(field => field.GetProperty("key").GetString() == "general.show_notification").GetProperty("value").GetBoolean())
             throw new InvalidOperationException("probe_config_not_saved");
         HudLog.Line("settings-write-probe=passed controls=off+on preferences=readback module=readback scope=isolated");

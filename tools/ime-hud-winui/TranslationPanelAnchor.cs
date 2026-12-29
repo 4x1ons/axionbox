@@ -1,4 +1,4 @@
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>
 /// 翻译面板定位策略。结果始终是屏幕物理像素。

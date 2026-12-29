@@ -10,8 +10,8 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import toolbox_controls as controls
-import toolbox_preferences as prefs
+import axionbox_controls as controls
+import axionbox_preferences as prefs
 
 
 class ControlsTests(unittest.TestCase):
@@ -135,13 +135,13 @@ class ControlsTests(unittest.TestCase):
         with patch.object(controls.os, 'replace', side_effect=PermissionError):
             with self.assertRaises(PermissionError): controls.save({'module_tts_enabled': False}, saved['revision'])
         self.assertEqual(before, controls.profile_path().read_bytes())
-        self.assertEqual([], list(self.repo.glob('.toolbox-controls-*.tmp')))
+        self.assertEqual([], list(self.repo.glob('.axionbox-controls-*.tmp')))
 
     def test_two_real_writers_have_one_winner(self):
         revision = controls.snapshot()['revision']
         code = '''import sys
 from pathlib import Path
-sys.path.insert(0,sys.argv[1]);import toolbox_controls as c;import toolbox_preferences as p
+sys.path.insert(0,sys.argv[1]);import axionbox_controls as c;import axionbox_preferences as p
 c.REPO=p.REPO=Path(sys.argv[2])
 try:c.save({sys.argv[3]:False},sys.argv[4]);print('ok')
 except c.ControlsError as e:print(str(e))
@@ -158,7 +158,7 @@ except c.ControlsError as e:print(str(e))
         controls.save({'module_translate_enabled': False, 'module_tts_enabled': False, 'module_ocr_enabled': False},
                       controls.snapshot()['revision'])
         tools = self.repo / 'tools'; tools.mkdir(exist_ok=True)
-        for name in ('toolbox_controls.py', 'toolbox_preferences.py'):
+        for name in ('axionbox_controls.py', 'axionbox_preferences.py'):
             shutil.copyfile(self.source / 'tools' / name, tools / name)
         for module, names in {'translate': ('translate.py', 'engine_trace.py', 'auth_cooldown.py', 'long_translation.py'),
                               'tts': ('tts_player.py', 'task_protocol.py'),
@@ -194,7 +194,7 @@ except t.TaskFailure as e:assert e.kind=='cancelled';assert 'edge_tts' not in sy
     def test_powershell_reads_the_same_profile_and_rejects_bad_flags(self):
         saved = controls.save({'module_power_enabled': False, 'module_theme_enabled': False}, controls.snapshot()['revision'])
         probe = self.repo / 'policy-check.ps1'
-        helper = self.source / 'tools/ToolboxControls.ps1'
+        helper = self.source / 'tools/AxionBoxControls.ps1'
         probe.write_text('''param([string]$Helper,[string]$Repo)
 $ErrorActionPreference='Stop'
 . $Helper

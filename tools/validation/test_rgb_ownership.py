@@ -86,7 +86,7 @@ if((Get-RgbProcessSnapshot $RgbRoot {$row} $identity).Status -ne 'running'){thro
 $row.CommandLine='powershell.exe -Command Write-Host -File "'+$RgbRoot+'\Start-Ambient.ps1"'
 if((Get-RgbProcessSnapshot $RgbRoot {$row} $identity).Status -ne 'absent'){throw 'command operand mistaken for script'}
 $action=[pscustomobject]@{Execute='C:\Python\pythonw.exe';Arguments=('-u "'+$RgbRoot+'\ambient.py"');WorkingDirectory=$RgbRoot}
-$task=[pscustomobject]@{TaskName='RGB-Ambient';TaskPath='\';State='Running';Actions=@($action)}
+$task=[pscustomobject]@{TaskName='AxionBox-RgbAmbient';TaskPath='\';State='Running';Actions=@($action)}
 if(-not (Get-RgbOwnedTask $RgbRoot {$task})){throw 'owned task missing'}
 $action.WorkingDirectory=$RgbRoot+'-other';$rejected=$false
 try{Get-RgbOwnedTask $RgbRoot {$task}|Out-Null}catch{$rejected=$true};if(-not $rejected){throw 'foreign task accepted'}
@@ -132,7 +132,7 @@ $script:foreign=$false;$script:orphan=$false
 function Get-RgbOwnedTask {if($script:foreign){throw 'rgb-task-owner'};return $global:task}
 function Get-RgbProcessSnapshot {return [pscustomobject]@{Status='absent';Processes=@()}}
 function Start-ScheduledTask {param($TaskName,$TaskPath,$ErrorAction)
- if($TaskName -ne 'RGB-Ambient' -or $TaskPath -ne '\'){throw 'wrong task target'}
+ if($TaskName -ne 'AxionBox-RgbAmbient' -or $TaskPath -ne '\'){throw 'wrong task target'}
  $global:trace+='start';$global:task.State='Running'
 }
 function Start-Sleep {}
@@ -170,10 +170,10 @@ if(-not $rejected -or ($global:trace -join ',') -ne 'stop'){throw 'orphan writer
         buffer=ctypes.create_unicode_buffer(32768)
         size=kernel.GetShortPathNameW(os.environ['ProgramFiles'],buffer,len(buffer))
         self.assertTrue(0<size<len(buffer))
-        short=Path(buffer.value)/'Lat3ncyRgbFixtureMissing'/ 'rgb'
+        short=Path(buffer.value)/'AxionBoxRgbFixtureMissing'/ 'rgb'
         value=self.ps("[IO.Path]::GetFileName((Get-RgbQuitFlag '"+str(short).replace("'","''")+"'))")
         self.assertEqual(quit_flag_name(short),value)
-        self.assertEqual(quit_flag_name(Path(os.environ['ProgramFiles'])/'Lat3ncyRgbFixtureMissing'/'rgb'),value)
+        self.assertEqual(quit_flag_name(Path(os.environ['ProgramFiles'])/'AxionBoxRgbFixtureMissing'/'rgb'),value)
 
     def test_powershell_quit_request_is_readable_by_python_and_cleanup_is_conditional(self):
         text=self.ps(r'''
@@ -184,7 +184,7 @@ Clear-RgbQuitRequest $path ('f'*32)
 if(-not [IO.File]::Exists($path)){throw 'other request removed'}
 [IO.File]::ReadAllText($path)
 ''')
-        data=json.loads(text);path=Path(self.env['LOCALAPPDATA'])/'lat3ncy-toolbox'/quit_flag_name(self.rgb)
+        data=json.loads(text);path=Path(self.env['LOCALAPPDATA'])/'axionbox'/quit_flag_name(self.rgb)
         target=data['targets'][0]
         self.assertTrue(quit_requested(path,identity=(target['pid'],target['start_ticks']),now=data['expires_utc']-1))
         self.assertFalse(quit_requested(path,identity=(target['pid'],str(int(target['start_ticks'])+1)),now=data['expires_utc']-1))
@@ -206,15 +206,15 @@ Clear-RgbQuitRequest $path $new;if([IO.File]::Exists($path)){throw 'own request 
         scripts = self.repo / 'tools/raycast-scripts'; (scripts / '_lib').mkdir(parents=True)
         shutil.copyfile(ROOT / 'tools/raycast-scripts/toggle-rgb.ps1', scripts / 'toggle-rgb.ps1')
         (self.repo / 'out').mkdir(exist_ok=True)
-        (self.repo / 'out' / 'toolbox-bg.exe').write_bytes(b'')
-        (self.repo / 'out' / 'toolbox-cli.exe').write_bytes(b'')
-        (self.repo / 'tools/ToolboxControls.ps1').write_text('function Test-ToolboxModuleEnabled {return $true}', encoding='ascii')
+        (self.repo / 'out' / 'axionbox-bg.exe').write_bytes(b'')
+        (self.repo / 'out' / 'axionbox-cli.exe').write_bytes(b'')
+        (self.repo / 'tools/AxionBoxControls.ps1').write_text('function Test-ToolboxModuleEnabled {return $true}', encoding='ascii')
         (scripts / '_lib/settings.ps1').write_text('function Test-ToolboxRaycastCommandEnabled {return $true}', encoding='ascii')
         (scripts / '_lib/notify.ps1').write_text('function Show-SystemToast {}', encoding='ascii')
         helper = self.rgb / 'RgbRuntime.ps1'
         for status in ('foreign', 'unknown'):
             helper.write_text(". '" + str(ROOT / 'tools/rgb/RgbRuntime.ps1').replace("'", "''") + "'\nfunction Enter-RgbOperation {return $null}\nfunction Exit-RgbOperation {}\nfunction Get-RgbProcessSnapshot {return [pscustomobject]@{Status='" + status + "';Processes=@()}}\nfunction Get-RgbOwnedTask {throw 'TASK_BODY_BLOCKED'}\n", encoding='utf-8-sig')
-            state = Path(self.env['LOCALAPPDATA']) / 'lat3ncy-toolbox'; state.mkdir(parents=True, exist_ok=True)
+            state = Path(self.env['LOCALAPPDATA']) / 'axionbox'; state.mkdir(parents=True, exist_ok=True)
             flag = state / 'rgb-disabled.flag'; flag.write_bytes(b'original-fixture')
             for script in (self.rgb / 'Start-Ambient.ps1', self.rgb / 'Stop-Ambient.ps1', self.rgb / 'Install-Ambient.ps1', scripts / 'toggle-rgb.ps1'):
                 run = subprocess.run([HOST, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(script)], capture_output=True, timeout=20, env=self.env)
@@ -225,26 +225,26 @@ Clear-RgbQuitRequest $path $new;if([IO.File]::Exists($path)){throw 'own request 
                 self.assertFalse((self.rgb / 'logs').exists())
 
     def test_native_toolbox_bg_rgb_ambient_process_and_task_ownership(self):
-        bg_exe = str(self.repo / 'out' / 'toolbox-bg.exe')
-        other_bg = str(Path(self.temp.name) / 'other' / 'out' / 'toolbox-bg.exe')
+        bg_exe = str(self.repo / 'out' / 'axionbox-bg.exe')
+        other_bg = str(Path(self.temp.name) / 'other' / 'out' / 'axionbox-bg.exe')
         self.ps(f'''
 $bgExe = '{bg_exe.replace("'", "''")}'
 $otherBg = '{other_bg.replace("'", "''")}'
 $repoRoot = Split-Path (Split-Path $RgbRoot -Parent) -Parent
-$nativeId = {{ param($Id) [pscustomobject]@{{ Status='present'; Name='toolbox-bg'; StartTicks=$ticks }} }}
+$nativeId = {{ param($Id) [pscustomobject]@{{ Status='present'; Name='axionbox-bg'; StartTicks=$ticks }} }}
 $nativeProcs = @(
-  [pscustomobject]@{{ Name='toolbox-bg.exe'; ProcessId=81101; ExecutablePath=$bgExe; CommandLine=('"'+$bgExe+'" rgb-ambient'); CreationDate=$when; ParentProcessId=1 }},
-  [pscustomobject]@{{ Name='toolbox-bg.exe'; ProcessId=81102; ExecutablePath=$bgExe; CommandLine=('"'+$bgExe+'" watchdog'); CreationDate=$when; ParentProcessId=1 }}
+  [pscustomobject]@{{ Name='axionbox-bg.exe'; ProcessId=81101; ExecutablePath=$bgExe; CommandLine=('"'+$bgExe+'" rgb-ambient'); CreationDate=$when; ParentProcessId=1 }},
+  [pscustomobject]@{{ Name='axionbox-bg.exe'; ProcessId=81102; ExecutablePath=$bgExe; CommandLine=('"'+$bgExe+'" watchdog'); CreationDate=$when; ParentProcessId=1 }}
 )
 $snap = Get-RgbProcessSnapshot -RgbRoot $RgbRoot -ProcessProvider {{ $nativeProcs }} -IdentityProvider $nativeId
 if ($snap.Status -ne 'running' -or $snap.Processes.Count -ne 1 -or $snap.Processes[0].ProcessId -ne 81101 -or $snap.Processes[0].Role -ne 'ambient') {{ throw ("owned native snapshot failed: status=$($snap.Status) count=$($snap.Processes.Count)") }}
-$foreignProcs = @([pscustomobject]@{{ Name='toolbox-bg.exe'; ProcessId=81201; ExecutablePath=$otherBg; CommandLine=('"'+$otherBg+'" rgb-ambient'); CreationDate=$when; ParentProcessId=1 }})
+$foreignProcs = @([pscustomobject]@{{ Name='axionbox-bg.exe'; ProcessId=81201; ExecutablePath=$otherBg; CommandLine=('"'+$otherBg+'" rgb-ambient'); CreationDate=$when; ParentProcessId=1 }})
 $fsnap = Get-RgbProcessSnapshot -RgbRoot $RgbRoot -ProcessProvider {{ $foreignProcs }} -IdentityProvider $nativeId
 if ($fsnap.Status -ne 'foreign') {{ throw 'foreign native snapshot failed' }}
-$goodTask = [pscustomobject]@{{ TaskName='RGB-Ambient'; TaskPath='\\'; State='Running'; Actions=@([pscustomobject]@{{ Execute=$bgExe; Arguments='rgb-ambient'; WorkingDirectory=$repoRoot }}) }}
+$goodTask = [pscustomobject]@{{ TaskName='AxionBox-RgbAmbient'; TaskPath='\\'; State='Running'; Actions=@([pscustomobject]@{{ Execute=$bgExe; Arguments='rgb-ambient'; WorkingDirectory=$repoRoot }}) }}
 $t = Get-RgbOwnedTask -RgbRoot $RgbRoot -TaskProvider {{ @($goodTask) }}
 if (-not $t) {{ throw 'good native task rejected' }}
-$badTask = [pscustomobject]@{{ TaskName='RGB-Ambient'; TaskPath='\\'; State='Running'; Actions=@([pscustomobject]@{{ Execute=$otherBg; Arguments='rgb-ambient'; WorkingDirectory=$repoRoot }}) }}
+$badTask = [pscustomobject]@{{ TaskName='AxionBox-RgbAmbient'; TaskPath='\\'; State='Running'; Actions=@([pscustomobject]@{{ Execute=$otherBg; Arguments='rgb-ambient'; WorkingDirectory=$repoRoot }}) }}
 $rejected = $false
 try {{ $null = Get-RgbOwnedTask -RgbRoot $RgbRoot -TaskProvider {{ @($badTask) }} }} catch {{ $rejected = $true }}
 if (-not $rejected) {{ throw 'bad native task accepted' }}

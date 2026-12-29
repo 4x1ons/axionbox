@@ -1,13 +1,13 @@
 using System.Diagnostics;
 using System.Text.Json;
-using Lat3ncyToolbox.Core.Config;
-using Lat3ncyToolbox.Core.SystemInfra;
+using AxionBox.Core.Config;
+using AxionBox.Core.SystemInfra;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Windows.ApplicationModel.DataTransfer;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 internal sealed class MaintenanceSettingsForm
 {
@@ -93,10 +93,10 @@ internal sealed class MaintenanceSettingsForm
         try
         {
             string? repo = RepoLocator.FindRepositoryRoot();
-            string script = repo != null ? Path.Combine(repo, "scripts", "Build-Toolbox.ps1") : "";
+            string script = repo != null ? Path.Combine(repo, "scripts", "Build-AxionBox.ps1") : "";
             if (repo == null || !File.Exists(script))
             {
-                Feedback("未找到 Build-Toolbox.ps1。", InfoBarSeverity.Warning);
+                Feedback("未找到 Build-AxionBox.ps1。", InfoBarSeverity.Warning);
                 return;
             }
             string ps = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe");

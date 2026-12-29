@@ -1,4 +1,4 @@
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>
 /// 翻译面板失焦关闭策略。和定位 / 原文 / 译文分开，可测。

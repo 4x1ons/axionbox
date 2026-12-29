@@ -45,16 +45,16 @@ __pycache__/
 .tmp/
 .pip_manual/
 .tmp_caps/
-.lat3ncy-tools-tmp/
+.axionbox-tools-tmp/
 **/.toolbox-config-*.tmp
-.toolbox-controls.json
-.toolbox-state/
-.toolbox-controls-*.tmp
+.axionbox-controls.json
+.axionbox-state/
+.axionbox-controls-*.tmp
 /test_*.ahk
 /test.txt
 /*.png
 
-# RGB：OpenRGB / PawnIO 由系统安装，不进仓库；已迁移至原生 C# toolbox-bg.exe。
+# RGB：OpenRGB / PawnIO 由系统安装，不进仓库；已迁移至原生 C# axionbox-bg.exe。
 /tools/rgb/OpenRGB-App/
 /tools/rgb/PawnIO_setup.exe
 /tools/rgb/build/

@@ -26,9 +26,9 @@ trap {
 }
 
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$toolboxCli = Join-Path $repoRoot 'out\toolbox-cli.exe'
+$toolboxCli = Join-Path $repoRoot 'out\axionbox-cli.exe'
 if (-not (Test-Path -LiteralPath $toolboxCli -PathType Leaf)) {
-  throw "找不到原生 CLI：$toolboxCli，请先运行 Build-Toolbox.ps1。"
+  throw "找不到原生 CLI：$toolboxCli，请先运行 Build-AxionBox.ps1。"
 }
 
 $resolveArgs = @('rdp', 'resolve')
@@ -59,7 +59,7 @@ if (-not (Test-Path -LiteralPath $rdpFile -PathType Leaf)) {
   throw "找不到 RDP 配置: $rdpFile"
 }
 
-$logFile = Join-Path $env:TEMP ("lat3ncy-connect-rdp-" + $selectedKey + ".log")
+$logFile = Join-Path $env:TEMP ("axionbox-connect-rdp-" + $selectedKey + ".log")
 
 function Write-RdpLog {
   param([string]$Message)

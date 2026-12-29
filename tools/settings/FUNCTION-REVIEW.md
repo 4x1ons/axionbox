@@ -17,7 +17,7 @@
 
 ## 已修复的非设置问题
 
-`reload-ime-hud.ps1` 现在调用统一 `Rebuild-ToolboxHud.ps1`：隔离构建 HUD 与 anchor、来源/产物与 self-test 验证后，用正式事务内核统一备份/部署/失败恢复。候选在停止前后重验；只发布 HUD 和 anchor，不改音频助手。普通 AHK 重启也遵守发布锁。正式停止路径持有验证创建身份的进程句柄，退出消息带接收者 PID 校验，避免旧 `--quit` 转发器误投到变化后的全局窗口。
+`reload-ime-hud.ps1` 现在调用统一 `Rebuild-AxionBoxHud.ps1`：隔离构建 HUD 与 anchor、来源/产物与 self-test 验证后，用正式事务内核统一备份/部署/失败恢复。候选在停止前后重验；只发布 HUD 和 anchor，不改音频助手。普通 AHK 重启也遵守发布锁。正式停止路径持有验证创建身份的进程句柄，退出消息带接收者 PID 校验，避免旧 `--quit` 转发器误投到变化后的全局窗口。
 
 RGB 启停已统一为绝对脚本路径、PID 创建 FILETIME、Hi75 父子身份及固定任务 action 校验；控制操作与硬件写入分别使用全局互斥体。退出请求按仓库隔离、限定目标身份和有效期；设置重载复用已验证的停止链路。离线验证覆盖外部/未知/PID 变化/孤立 helper/任务归属/并发与崩溃释放，不将此视作实际灯光验收。旧版常驻不识别新退出协议时可能走已验证的强制停止，推黑效果仍需设备实测。
 
@@ -40,9 +40,9 @@ Caffeine 图标缺失已复现为共享 AHK JSON 读取器未处理字段间 CR/
 
 ## 2026-12-22 自动化与上线验证记录
 
-- **构建与测试**：`Toolbox.sln` Release 构建 **0 警告 0 错误**；`Toolbox.Core.Tests`（xUnit）**48/48 通过**；`ahk/tests/run-offline-tests.ps1` PowerShell AST/BOM（70 文件）及 6 套脚本测试全绿，`test_configuration.py` **16/16 通过**、`test_raycast_settings.py` **10/10 通过**。
-- **生产部署与在线验证**：`Build-Toolbox.ps1 -DeployWinUi` 完成发布并重启常驻（`ImeHudWinUi` build stamp `661786cecf394c0fee9619c905376460354fb0f4d7b2376aeba8fbf12baca47a`），`PowerPolicyHost` 已同步至 `%ProgramFiles%\Lat3ncyToolbox\PowerPolicy\` 且无 `Toolbox.Core.dll` 残留；`CursorSizeHost --self-test`、`PowerPolicyHost --self-test`、`toolbox-cli status` 与 `rpc-ping` 均通过。
-- **并发 RPC 与统一体检验证（2026-12-22 续）**：`Toolbox.Core.Tests`（xUnit）**50/50 通过**；`ahk/tests/run-offline-tests.ps1`（71 文件 AST/BOM、6 套 PS、177 项 validation 及各模块 Python 测试）全绿；`Deploy-Toolbox.ps1` 零 UAC 上线 `ImeHudWinUi` build stamp `11773ca5aa507e1f116dec253ae24c207b09e3fbcddb66c0d45007ca3268c421`；`toolbox-cli doctor` 实测 **8 ok, 0 warn, 0 fail**（`PowerPolicyHost` 已同步、`cert=valid`、`python-runtimes` 3.14 `ocr=ready, tts=ready, sherpa=installed`、RPC `hudPid=20724` 可达）。
-- **白名单对齐、Sherpa 模型管理与 RPC 复用验证（2026-12-22）**：`doctor.py` / `support_bundle.py` 已收录 `openai`、`ollama`、`llm` 与 `sherpa`；新增 `manage-sherpa-models.py`（`--check` / SHA-256 / 防穿越安全解压）与 WinUI 状态卡片；`ocr-tiered` WinRT 阶段优先复用 RPC；`ToolboxDoctorService` 新增 `PowerPolicy` 更新器只读检查；`Toolbox.Core.Tests` **50/50**、全量离线套件全绿、`ImeHudWinUi` build stamp `49f6b601a5c2e713653023b72fa85c517d20d5d3a178d834807a97687abda0ab`。
-- **RGB 原生 C# 引擎 Phase 1 验证（2026-12-22）**：`src/Toolbox.Core/Rgb/`（`RgbAmbientMath`、`Hi75HidDriver`、`OpenRgbClient`、`ScreenSampler`、`RgbAmbientService`）已接入 `toolbox-cli rgb`、`toolbox-bg rgb-ambient` 与 RPC `rgb-status`/`rgb-toggle`；`Toolbox.Core.Tests` **54/54 通过**（含 OpenRGB v4 回环 TCP 握手/切模式/Zone Resize/UpdateLeds 协议单测与 Hi75 520B 报文单测）；保留 `tools/rgb/*.py` 双轨灰度待真机验收后切换 `\RGB-Ambient`。
+- **构建与测试**：`AxionBox.sln` Release 构建 **0 警告 0 错误**；`AxionBox.Core.Tests`（xUnit）**48/48 通过**；`ahk/tests/run-offline-tests.ps1` PowerShell AST/BOM（70 文件）及 6 套脚本测试全绿，`test_configuration.py` **16/16 通过**、`test_raycast_settings.py` **10/10 通过**。
+- **生产部署与在线验证**：`Build-AxionBox.ps1 -DeployWinUi` 完成发布并重启常驻（`ImeHudWinUi` build stamp `661786cecf394c0fee9619c905376460354fb0f4d7b2376aeba8fbf12baca47a`），`PowerPolicyHost` 已同步至 `%ProgramFiles%\AxionBox\PowerPolicy\` 且无 `AxionBox.Core.dll` 残留；`CursorSizeHost --self-test`、`PowerPolicyHost --self-test`、`axionbox-cli status` 与 `rpc-ping` 均通过。
+- **并发 RPC 与统一体检验证（2026-12-22 续）**：`AxionBox.Core.Tests`（xUnit）**50/50 通过**；`ahk/tests/run-offline-tests.ps1`（71 文件 AST/BOM、6 套 PS、177 项 validation 及各模块 Python 测试）全绿；`Deploy-AxionBox.ps1` 零 UAC 上线 `ImeHudWinUi` build stamp `11773ca5aa507e1f116dec253ae24c207b09e3fbcddb66c0d45007ca3268c421`；`axionbox-cli doctor` 实测 **8 ok, 0 warn, 0 fail**（`PowerPolicyHost` 已同步、`cert=valid`、`python-runtimes` 3.14 `ocr=ready, tts=ready, sherpa=installed`、RPC `hudPid=20724` 可达）。
+- **白名单对齐、Sherpa 模型管理与 RPC 复用验证（2026-12-22）**：`doctor.py` / `support_bundle.py` 已收录 `openai`、`ollama`、`llm` 与 `sherpa`；新增 `manage-sherpa-models.py`（`--check` / SHA-256 / 防穿越安全解压）与 WinUI 状态卡片；`ocr-tiered` WinRT 阶段优先复用 RPC；`AxionBoxDoctorService` 新增 `PowerPolicy` 更新器只读检查；`AxionBox.Core.Tests` **50/50**、全量离线套件全绿、`ImeHudWinUi` build stamp `49f6b601a5c2e713653023b72fa85c517d20d5d3a178d834807a97687abda0ab`。
+- **RGB 原生 C# 引擎 Phase 1 验证（2026-12-22）**：`src/AxionBox.Core/Rgb/`（`RgbAmbientMath`、`Hi75HidDriver`、`OpenRgbClient`、`ScreenSampler`、`RgbAmbientService`）已接入 `axionbox-cli rgb`、`axionbox-bg rgb-ambient` 与 RPC `rgb-status`/`rgb-toggle`；`AxionBox.Core.Tests` **54/54 通过**（含 OpenRGB v4 回环 TCP 握手/切模式/Zone Resize/UpdateLeds 协议单测与 Hi75 520B 报文单测）；保留 `tools/rgb/*.py` 双轨灰度待真机验收后切换 `\AxionBox-RgbAmbient`。
 - **仍需真机硬件人工验收项**：合盖/睡眠唤醒恢复、蓝牙耳机物理断连与重连、RGB 灯带物理插拔重连、外接显示器物理热插拔（及多屏异构 DPI 视觉确认）、在线云端翻译/视觉解读/OCR 实网调用。

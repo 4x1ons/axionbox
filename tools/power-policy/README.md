@@ -49,7 +49,7 @@ config.toml 在每次常驻启动时读取，修改后需重启任务。Caffeine
 
 ## 恢复与故障
 
-首次变更每个电源计划前保存四项设置，文件为 `%LOCALAPPDATA%/lat3ncy-toolbox/power-policy-backup-<GUID>.json`；已有备份不覆盖。修改后只激活一次，回读验证；失败则回滚该批设置。设置相同时不重复写入/激活。
+首次变更每个电源计划前保存四项设置，文件为 `%LOCALAPPDATA%/axionbox/power-policy-backup-<GUID>.json`；已有备份不覆盖。修改后只激活一次，回读验证；失败则回滚该批设置。设置相同时不重复写入/激活。
 
 Caffeine 关闭/退出后恢复上表关闭策略。常驻正常退出或抛出异常时释放请求并恢复关闭策略；任务失败由计划程序重试，已有 Watchdog 亦可拉起。强制杀进程/系统崩溃无法执行 finally，重启常驻后重新读真实 Caffeine 状态并纠正策略，不能保证进程完全停止期间立即恢复。
 
@@ -57,8 +57,8 @@ Caffeine 关闭/退出后恢复上表关闭策略。常驻正常退出或抛出�
 
 诊断文件：
 
-- `%LOCALAPPDATA%/lat3ncy-toolbox/power-policy.log`
-- `%LOCALAPPDATA%/lat3ncy-toolbox/power-policy-status.json`（当前 PID、Caffeine、供电、原生状态/回调计数、注册错误码、请求状态）
+- `%LOCALAPPDATA%/axionbox/power-policy.log`
+- `%LOCALAPPDATA%/axionbox/power-policy-status.json`（当前 PID、Caffeine、供电、原生状态/回调计数、注册错误码、请求状态）
 
 ## 手工验收
 

@@ -16,7 +16,7 @@ Raycast 支持把脚本注册为命令、为命令设置快捷键；客户端别
 
 | 入口 | 当前行为 / 配置来源 | 设置归属 |
 | --- | --- | --- |
-| toolbox-settings.ps1 | 打开现有 HUD 的设置窗口 | 入口命令，无需另设常驻开关 |
+| axionbox-settings.ps1 | 打开现有 HUD 的设置窗口 | 入口命令，无需另设常驻开关 |
 | screenshot-ocr.ps1 | 从 ocr/config.toml 选择系统 OCR / RapidOCR | 共用截图识别页，避免第二套模型配置 |
 | screenshot-translate.ps1 | 共用文本工作流、OCR、翻译和朗读配置 | 共用现有三页及各自功能门控 |
 | next-wallpaper.ps1 | ThemeUtils 读取壁纸池并轮换桌面/锁屏 | 共用主题、壁纸与背光页 |

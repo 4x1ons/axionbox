@@ -13,12 +13,12 @@ from datetime import datetime, timezone, timedelta
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tools'))
-import toolbox_reload as reload
-import toolbox_status as status
-import toolbox_capture_activity as activity
-import toolbox_controls as controls
-import toolbox_configuration as config
-import toolbox_preferences as prefs
+import axionbox_reload as reload
+import axionbox_status as status
+import axionbox_capture_activity as activity
+import axionbox_controls as controls
+import axionbox_configuration as config
+import axionbox_preferences as prefs
 
 
 class MaintenanceTests(unittest.TestCase):
@@ -33,7 +33,7 @@ class MaintenanceTests(unittest.TestCase):
         p=patch.object(reload,'process_ticks',return_value='123456789012345678');p.start();self.addCleanup(p.stop)
 
     def record(self,state='waiting',*,valid=True):
-        directory=self.repo/'.toolbox-state';directory.mkdir(exist_ok=True)
+        directory=self.repo/'.axionbox-state';directory.mkdir(exist_ok=True)
         session={'version':1,'id':'b'*32,'mode':'Record','deadlineUtc':(datetime.now(timezone.utc)+timedelta(minutes=5)).isoformat()}
         (directory/'capture-record.json').write_text(json.dumps(session) if valid else 'PRIVATE_BROKEN_SENTINEL',encoding='utf-8')
         result={'version':1,'id':'b'*32,'mode':'Record','state':state}
@@ -81,13 +81,13 @@ class MaintenanceTests(unittest.TestCase):
 $ErrorActionPreference='Stop'
 . (Join-Path $Root 'tools/settings/ReloadSupport.ps1')
 if((Get-SettingsRecordingState $Repo) -ne 'idle'){throw 'empty record state wrong'}
-$dir=Join-Path $Repo '.toolbox-state';[void][IO.Directory]::CreateDirectory($dir)
+$dir=Join-Path $Repo '.axionbox-state';[void][IO.Directory]::CreateDirectory($dir)
 $s=@{version=1;id=('b'*32);mode='Record';deadlineUtc=[DateTime]::UtcNow.AddMinutes(1).ToString('o')}
 $s|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $dir 'capture-record.json') -Encoding UTF8
 if((Get-SettingsRecordingState $Repo) -ne 'active'){throw 'active recording not blocked'}
 @{version=1;id=$s.id;mode='Record';state='completed'}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $dir 'capture-result-record.json') -Encoding UTF8
 if((Get-SettingsRecordingState $Repo) -ne 'idle'){throw 'completed recording not released'}
-. (Join-Path $Root 'tools/startup/ToolboxProcess.ps1')
+. (Join-Path $Root 'tools/startup/AxionBoxProcess.ps1')
 $script:stops=0;$time=[DateTime]::UtcNow
 # Match the canonical process path; hosted TEMP may use an 8.3 user directory.
 $own=[pscustomobject]@{Id=41;Path=[IO.Path]::GetFullPath((Join-Path $Repo 'tools/ime-hud-winui/out/ImeHudWinUi.exe'));StartTime=$time;HasExited=$false}

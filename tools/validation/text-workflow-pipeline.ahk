@@ -160,7 +160,7 @@ PipelineExit(*) {
 }
 
 PipelineLease := DllCall("CreateMutexW", "Ptr", 0, "Int", 1,
-    "Str", "Local\Lat3ncyTextProbe-" ToolboxInstance.Hash(TranslateSelectedText.RepoDir()), "Ptr")
+    "Str", "Local\AxionBoxTextProbe-" ToolboxInstance.Hash(TranslateSelectedText.RepoDir()), "Ptr")
 if (!PipelineLease || A_LastError = 183)
     throw Error("Another workflow probe is running")
 PipelineLeaseOwned := true
@@ -227,7 +227,7 @@ PipelineRecord("jobsClosed", closed && PipelineWorkflow.TranslationJobs.Length >
 clean := true
 loop files PipelineRoot "\tasks\*", "D"
     clean := false
-loop files A_Temp "\lat3ncy-translate-*", "F"
+loop files A_Temp "\axionbox-translate-*", "F"
     clean := false
 if DirExist(PipelineTranslator.RequestRoot())
     clean := false

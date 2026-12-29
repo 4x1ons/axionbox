@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>AxionBox.Cli</RootNamespace>
+    <AssemblyName>axionbox-cli</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AxionBox.Core\AxionBox.Core.csproj" />
+  </ItemGroup>
+</Project>

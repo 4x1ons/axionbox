@@ -17,7 +17,7 @@ class MaintenanceCenterTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.repo = Path(self.temp.name) / 'repo'
-        (self.repo / '.toolbox-state').mkdir(parents=True)
+        (self.repo / '.axionbox-state').mkdir(parents=True)
         self.patcher = patch.object(center, 'REPO', self.repo)
         self.patcher.start()
         self.addCleanup(self.patcher.stop)

@@ -3,13 +3,13 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Hosting;
 using WinRT;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>
 /// 正式 WinUI Island Renderer 入口。
 /// 默认常驻：HWND + Island 只创建一次，隐藏等待 WM_COPYDATA。
 /// Application 只用来挂 ThemeResource，不创建 Microsoft.UI.Xaml.Window。
-/// 标题 / mutex 都是 Lat3ncyImeHudWinUi。只查找本 Renderer，不查找其他窗口。
+/// 标题 / mutex 都是 AxionBoxImeHud。只查找本 Renderer，不查找其他窗口。
 /// </summary>
 internal static class Program
 {
@@ -52,7 +52,7 @@ internal static class Program
         if (selfTest)
         {
             int code = Protocol.SelfTest();
-            if (code == 0) code = ToolboxTray.SelfTest();
+            if (code == 0) code = AxionBoxTray.SelfTest();
             HudLog.Line("self-test=" + code);
             return code;
         }

@@ -4,7 +4,7 @@ $script:MaintenanceResults=@('running','succeeded','failed','cancelled')
 
 function Get-MaintenanceStateDirectory {
     param([string]$Repo)
-    return (Join-Path ([IO.Path]::GetFullPath($Repo)) '.toolbox-state')
+    return (Join-Path ([IO.Path]::GetFullPath($Repo)) '.axionbox-state')
 }
 
 function Write-MaintenanceProgress {

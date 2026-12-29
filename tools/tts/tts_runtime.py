@@ -19,7 +19,7 @@ def profile_directory(module: Path, local_data: str | None = None) -> Path:
     root = local_data if local_data is not None else os.environ.get('LOCALAPPDATA')
     if not root:
         raise ValueError('LOCALAPPDATA is required for the profile environment')
-    return Path(root)/'lat3ncy-toolbox'/'tts-runtimes'/owner_key(module)
+    return Path(root)/'axionbox'/'tts-runtimes'/owner_key(module)
 
 
 def owns_profile(directory: Path, module: Path, *, ready: bool = False) -> bool:

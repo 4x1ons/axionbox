@@ -23,7 +23,7 @@ function Write-TermHeader {
   Write-Host "$cCyan$(Format-SectionHeader -Title $Title)$cReset"
 }
 
-$mutexName = 'Local\Lat3ncyToolbox-PackageUpgrade'
+$mutexName = 'Local\AxionBox-PackageUpgrade'
 $mutex = $null
 $hasHandle = $false
 $exitCode = 0

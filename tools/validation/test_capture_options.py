@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
-import toolbox_capture_activity as activity
+import axionbox_capture_activity as activity
 
 
 class CaptureRecentTests(unittest.TestCase):
@@ -18,7 +18,7 @@ class CaptureRecentTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.repo = Path(self.temp.name) / 'repo'
-        (self.repo / '.toolbox-state').mkdir(parents=True)
+        (self.repo / '.axionbox-state').mkdir(parents=True)
         self.patcher = patch.object(activity, 'ROOT', self.repo)
         self.patcher.start()
         self.addCleanup(self.patcher.stop)
@@ -30,10 +30,10 @@ class CaptureRecentTests(unittest.TestCase):
         doc = {'version': 1, 'id': 'a' * 32, 'mode': 'Screenshot', 'state': state,
                'reason': 'none', 'clipboard': 'success', 'extra_copy': 'off',
                'updated_utc': '2026-11-25T00:00:00+00:00', 'file_path': str(path_value), 'extra_path': ''}
-        (self.repo / '.toolbox-state/capture-result-screenshot.json').write_text(json.dumps(doc), encoding='utf-8')
+        (self.repo / '.axionbox-state/capture-result-screenshot.json').write_text(json.dumps(doc), encoding='utf-8')
         session = {'version': 1, 'id': 'a' * 32, 'mode': 'Screenshot',
                    'startedUtc': '2026-11-25T00:00:00+00:00', 'deadlineUtc': '2099-01-01T00:00:00+00:00'}
-        (self.repo / '.toolbox-state/capture-screenshot.json').write_text(json.dumps(session), encoding='utf-8')
+        (self.repo / '.axionbox-state/capture-screenshot.json').write_text(json.dumps(session), encoding='utf-8')
         return doc
 
     def test_snapshot_exposes_has_file_but_never_paths(self):

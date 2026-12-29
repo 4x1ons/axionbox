@@ -9,11 +9,11 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
-import toolbox_config_transfer as transfer
-import toolbox_configuration as config
-import toolbox_preferences as prefs
-import toolbox_controls as controls
-import toolbox_reload
+import axionbox_config_transfer as transfer
+import axionbox_configuration as config
+import axionbox_preferences as prefs
+import axionbox_controls as controls
+import axionbox_reload
 
 
 class ConfigTransferTests(unittest.TestCase):

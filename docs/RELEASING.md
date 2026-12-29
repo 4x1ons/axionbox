@@ -41,14 +41,14 @@ python tools/raycast-scripts/ocr/install-deps.py --check
 
 ```powershell
 # 推荐：构建、发布 .NET 10 根目录方案并一键部署 WinUI HUD 到 out\
-.\scripts\Build-Toolbox.ps1 -DeployWinUi
+.\scripts\Build-AxionBox.ps1 -DeployWinUi
 
-# 注册看护任务（toolbox-bg.exe，普通权限）并清理旧版 Theme-* 计划任务（需管理员终端）
+# 注册看护任务（axionbox-bg.exe，普通权限）并清理旧版 Theme-* 计划任务（需管理员终端）
 # 如需同时隔离部署 PowerPolicyHost.exe 到 %ProgramFiles%，追加 -InstallElevatedPowerPolicy
-.\scripts\Install-Toolbox.ps1
+.\scripts\Install-AxionBox.ps1
 ```
 
-若仅需沿用旧复合发布事务重建 HUD 与 anchor，可运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Rebuild-ToolboxHud.ps1`。以后的普通重启可使用 `tools/raycast-scripts/restart-autohotkey.ps1` 或 `tools/startup/Start-Toolbox.ps1`。主题调度已内置于常驻 `ImeHudWinUi.exe`，RGB 灯光按需单独安装，见各模块 README。
+若仅需沿用旧复合发布事务重建 HUD 与 anchor，可运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Rebuild-AxionBoxHud.ps1`。以后的普通重启可使用 `tools/raycast-scripts/restart-autohotkey.ps1` 或 `tools/startup/Start-AxionBox.ps1`。主题调度已内置于常驻 `ImeHudWinUi.exe`，RGB 灯光按需单独安装，见各模块 README。
 
 ## 构建与验证
 
@@ -79,17 +79,17 @@ if ($LASTEXITCODE -ne 0) { throw 'Clean candidate checks failed' }
 
 ```powershell
 # 构建和验证候选，仅预览差异，当前实例继续运行
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Rebuild-ToolboxHud.ps1 -PlanOnly
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Rebuild-AxionBoxHud.ps1 -PlanOnly
 
 # 重新构建、备份并部署 HUD + anchor，重载后检查运行状态
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Rebuild-ToolboxHud.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Rebuild-AxionBoxHud.ps1
 
 python tools/diagnostics/doctor.py
 ```
 
 Raycast 的 **Reload IME HUD** 使用同一流程。构建失败保留当前运行实例；替换或健康检查失败时尝试恢复本次写入。候选、日志和备份位于 Git 忽略的 `.tmp/`，保留部署输出中的 `Release` 路径。
 
-已有经过完整检查的 `test-out` 时，也可用原 `Deploy-Toolbox.ps1` 仅发布 HUD。只需重新加载 AHK 源码时，可在相同前提下加 `-ForceReload`。两种发布方式的备份范围不同，回滚时按下一节区分。
+已有经过完整检查的 `test-out` 时，也可用原 `Deploy-AxionBox.ps1` 仅发布 HUD。只需重新加载 AHK 源码时，可在相同前提下加 `-ForceReload`。两种发布方式的备份范围不同，回滚时按下一节区分。
 
 Python OCR、翻译和朗读在下次调用时读取新源码。TTS 或 OCR 依赖锁变化时，重新执行对应安装入口及 `--check`。
 
@@ -99,33 +99,33 @@ PowerPolicy 源码或配置变化时，单独优雅重载已有任务：
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/power-policy/Restart-PowerPolicy.ps1
 ```
 
-该命令使用现有任务，不重装。首次需要电源策略或看护任务时，在管理员终端分别运行 `tools/power-policy/Install-PowerPolicy.ps1`、`tools/startup/Install-ToolboxWatchdog.ps1`；电源安装会改变电源策略，非核心快捷键安装的必需步骤。登录快捷方式指向目标 checkout 的 `tools/startup/Toolbox-Launch.vbs`，具体说明见 [启动与部署](../tools/startup/README.md)。
+该命令使用现有任务，不重装。首次需要电源策略或看护任务时，在管理员终端分别运行 `tools/power-policy/Install-PowerPolicy.ps1`、`tools/startup/Install-AxionBoxWatchdog.ps1`；电源安装会改变电源策略，非核心快捷键安装的必需步骤。登录快捷方式指向目标 checkout 的 `tools/startup/Toolbox-Launch.vbs`，具体说明见 [启动与部署](../tools/startup/README.md)。
 
 ## 回滚范围与步骤
 
 | 对象 | 恢复方法 | 边界 |
 | --- | --- | --- |
-| 单独 HUD 发布 | `Deploy-Toolbox.ps1 -RollbackRelease`，使用其输出的 Release 路径 | 仅接受目标为 HUD out 的原发布记录 |
+| 单独 HUD 发布 | `Deploy-AxionBox.ps1 -RollbackRelease`，使用其输出的 Release 路径 | 仅接受目标为 HUD out 的原发布记录 |
 | HUD＋anchor 复合发布 | 替换或健康检查失败时自动恢复本次写入；保留复合发布记录供审阅 | 不能传给旧的单目录回滚入口；手动恢复入口见后续计划 |
 | AHK/Python/PowerPolicy 源码 | 审阅具体 Git 差异，应用修复提交或恢复已选定版本，再按模块重载 | HUD 回滚不会恢复源码；保留未提交改动与个人配置 |
 | 个人 TOML/凭证 | 从本机配置备份恢复所需文件，再按模块重新读取 | 不在部署产物备份内 |
-| 设置和偏好 | 在设置页点击“默认”恢复该页；完整恢复使用本机配置备份 | 偏好在 `.toolbox-state/`，开关/键位在 `.toolbox-controls.json`，模块配置在各 TOML；恢复默认保留厂商密钥 |
+| 设置和偏好 | 在设置页点击“默认”恢复该页；完整恢复使用本机配置备份 | 偏好在 `.axionbox-state/`，开关/键位在 `.axionbox-controls.json`，模块配置在各 TOML；恢复默认保留厂商密钥 |
 | TTS Python 环境 | 使用所选源码版本的锁文件执行安装/检查 | HUD 回滚不回退包；旧 repo 环境保留但不会自动取代就绪的 profile 环境 |
 | 电源设置/设备恢复记录 | 使用现有 PowerPolicy 恢复/卸载入口 | 不属于 HUD 回滚；设备不可用时保留未成功恢复的记录 |
 
 复合发布（HUD＋anchor）不能交给旧的单目录回滚入口。使用专用入口列出、预览并恢复批次：
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Restore-ToolboxHudRelease.ps1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Restore-ToolboxHudRelease.ps1 -Preview '<release>'
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Restore-ToolboxHudRelease.ps1 -RollbackRelease '<release>'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Restore-AxionBoxHudRelease.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Restore-AxionBoxHudRelease.ps1 -Preview '<release>'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Restore-AxionBoxHudRelease.ps1 -RollbackRelease '<release>'
 ```
 
 列表显示批次、创建时间、状态、HUD/anchor 源码指纹与备份完整性；预览按文件给出恢复动作与冲突。存在后来写入时回滚被拒绝并保留现场；实际回滚先保存当前字节，失败时恢复，成功也不改写原批次记录。
 
 ```powershell
-# 仅用于 Deploy-Toolbox 的单独 HUD 发布记录，不接受 hud-* 复合发布记录
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Deploy-Toolbox.ps1 `
+# 仅用于 Deploy-AxionBox 的单独 HUD 发布记录，不接受 hud-* 复合发布记录
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Deploy-AxionBox.ps1 `
   -RollbackRelease 'C:\path\to\repo\.tmp\releases\release-id'
 python tools/diagnostics/doctor.py
 ```
@@ -143,9 +143,9 @@ python tools/diagnostics/doctor.py
 非敏感设置可通过专用桥接导出为 JSON 备份，导入前先预览：
 
 ```powershell
-python tools/toolbox_config_transfer.py --export > .tmp\settings-backup.json
-python tools/toolbox_config_transfer.py --preview .tmp\settings-backup.json
-python tools/toolbox_config_transfer.py --apply .tmp\settings-backup.json
+python tools/axionbox_config_transfer.py --export > .tmp\settings-backup.json
+python tools/axionbox_config_transfer.py --preview .tmp\settings-backup.json
+python tools/axionbox_config_transfer.py --apply .tmp\settings-backup.json
 ```
 
 导出只包含 `configuration_schema.py` 白名单字段、校验过的翻译/朗读偏好和非敏感功能开关/键位；任何疑似密钥字段、凭证文件、原始 TOML 与日志都不进入备份。预览逐项显示当前值与拟写入值，列出只读/未知字段的跳过说明，并检查备份后是否发生写入（revision 冲突）或键位冲突；存在冲突时不写入任何文件。旧版 `version = 0` 的分段字段列表会在读取时迁移到当前格式。

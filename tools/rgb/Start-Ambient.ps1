@@ -1,8 +1,8 @@
 ﻿#Requires -Version 5.1
-# 无窗口启动原生 C# toolbox-bg.exe rgb-ambient。
+# 无窗口启动原生 C# axionbox-bg.exe rgb-ambient。
 # 不要再拉起 powershell.exe -Wait：CUI waiter 会被 Win11 默认终端显示。
 # -Wait 仅兼容旧计划任务，行为与默认相同（拉起后立刻返回）。
-# 登录常驻请让任务直接执行 out\toolbox-bg.exe rgb-ambient（见 Install-Ambient.ps1）。
+# 登录常驻请让任务直接执行 out\axionbox-bg.exe rgb-ambient（见 Install-Ambient.ps1）。
 # 本文件必须保存为 UTF-8 with BOM，否则 Windows PowerShell 5.1 会按系统 ANSI 误读中文。
 
 param(
@@ -22,7 +22,7 @@ try {
 
 $root = $PSScriptRoot
 . (Join-Path $PSScriptRoot 'RgbRuntime.ps1')
-. (Join-Path $PSScriptRoot '..\ToolboxControls.ps1')
+. (Join-Path $PSScriptRoot '..\AxionBoxControls.ps1')
 if(-not(Test-ToolboxModuleEnabled -Module rgb -RepoRoot (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent))){return}
 
 function Start-HiddenProcess {
@@ -59,7 +59,7 @@ function Write-AmbientHost {
 }
 
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$nativeBg = Join-Path $repoRoot 'out\toolbox-bg.exe'
+$nativeBg = Join-Path $repoRoot 'out\axionbox-bg.exe'
 
 $lease=Enter-RgbOperation
 try {
@@ -74,7 +74,7 @@ if ($existing.Count -gt 0) {
 }
 
 if (-not (Test-Path -LiteralPath $nativeBg -PathType Leaf)) {
-    Write-AmbientHost "missing $nativeBg (run scripts\Build-Toolbox.ps1)" "Red"
+    Write-AmbientHost "missing $nativeBg (run scripts\Build-AxionBox.ps1)" "Red"
     exit 1
 }
 

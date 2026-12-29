@@ -165,7 +165,7 @@ class NotifyRenderer {
     static _iconWidthCache := Map()
     static _inputHook := 0
     ; 固定窗口标题，方便同一进程回收丢失的 HUD，也方便启动时清掉孤儿窗口。
-    static HudTitle := "Lat3ncyNotifyHUD"
+    static HudTitle := "AxionBoxNotifyHUD"
     static MaxDurationMs := 10000
     static DefaultDurationMs := 650
     static ShownAt := 0

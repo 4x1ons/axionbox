@@ -30,7 +30,7 @@ DEBUG_LOG = os.path.join(SCRIPT_DIR, ".debug.log")
 
 def _daemon_state_path() -> pathlib.Path:
     base = os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or SCRIPT_DIR
-    return pathlib.Path(base) / "lat3ncy-toolbox" / "ocr-daemon.json"
+    return pathlib.Path(base) / "axionbox" / "ocr-daemon.json"
 
 
 def _debug(message: str) -> None:
@@ -131,7 +131,7 @@ def notify(title: str, message: str, wait: bool = True, *, force: bool = False) 
         candidates = [os.path.join(SCRIPT_DIR, f".toast-{token}.ps1")]
         temp_dir = os.environ.get("TEMP") or os.environ.get("TMP")
         if temp_dir:
-            candidates.append(os.path.join(temp_dir, f"lat3ncy-ocr-toast-{token}.ps1"))
+            candidates.append(os.path.join(temp_dir, f"axionbox-ocr-toast-{token}.ps1"))
         for candidate in candidates:
             try:
                 with open(candidate, "w", encoding="ascii", newline="\n") as runner_file:
@@ -729,7 +729,7 @@ def main() -> int:
     _SILENT_MODE = stdout_mode or (result_file is not None and not notify_on_done and not notify_failure)
 
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
-    from toolbox_controls import module_enabled
+    from axionbox_controls import module_enabled
     if not module_enabled("ocr"):
         if result_file is not None:
             try:

@@ -25,11 +25,11 @@ class MaintenanceError(ValueError):
 
 
 def state_path() -> Path:
-    return REPO / '.toolbox-state' / 'maintenance-progress.json'
+    return REPO / '.axionbox-state' / 'maintenance-progress.json'
 
 
 def cancel_path() -> Path:
-    return REPO / '.toolbox-state' / 'maintenance-cancel.flag'
+    return REPO / '.axionbox-state' / 'maintenance-cancel.flag'
 
 
 def snapshot() -> dict:

@@ -30,7 +30,7 @@ TtsLifecycleTests() {
     try {
         moduleDir := root "\module with spaces"
         profileRoot := root "\profile"
-        runtimeDir := profileRoot "\lat3ncy-toolbox\tts-runtimes\" ToolboxInstance.Hash(moduleDir)
+        runtimeDir := profileRoot "\axionbox\tts-runtimes\" ToolboxInstance.Hash(moduleDir)
         DirCreate runtimeDir "\Scripts"
         FileAppend "fixture", runtimeDir "\Scripts\pythonw.exe"
         AssertEqual("", TtsFixtureClient.ProfilePython(moduleDir, profileRoot), "unready profile cannot replace legacy interpreter")
@@ -129,7 +129,7 @@ TtsLifecycleTests() {
         staleId := pid "-1-0-0-ABCDEF0123456789"
         live := TtsFixture(requestRoot, liveId, 0)
         stale := TtsFixture(requestRoot, staleId, 0)
-        stale.inputFile := stale.directory "\lat3ncy-tts-in-data.txt"
+        stale.inputFile := stale.directory "\axionbox-tts-in-data.txt"
         FileAppend "owned stale fixture", stale.inputFile
         TtsFixtureClient.ScavengeRequests()
         AssertEqual(true, DirExist(live.directory) != "", "scavenger preserves a live matching owner")

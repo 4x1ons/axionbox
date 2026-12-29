@@ -1,11 +1,11 @@
 using System.Text.Json;
-using Lat3ncyToolbox.Core.Config;
-using Lat3ncyToolbox.Core.Ops;
+using AxionBox.Core.Config;
+using AxionBox.Core.Ops;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>User-requested read-only metadata; never launches or restarts a feature.</summary>
 internal sealed class DiagnosticSettingsForm
@@ -66,7 +66,7 @@ internal sealed class DiagnosticSettingsForm
         try
         {
             string repo = RepoLocator.FindRepositoryRoot() ?? AppContext.BaseDirectory;
-            DoctorReport report = await Task.Run(() => ToolboxDoctorService.Run(repo, probeRpc: false), _lifetime);
+            DoctorReport report = await Task.Run(() => AxionBoxDoctorService.Run(repo, probeRpc: false), _lifetime);
             if (_lifetime.IsCancellationRequested) return;
             _lastReport = report;
             _copyDoctor.IsEnabled = true;
@@ -103,7 +103,7 @@ internal sealed class DiagnosticSettingsForm
     {
         if (_lastReport == null) return;
         var pkg = new Windows.ApplicationModel.DataTransfer.DataPackage();
-        pkg.SetText(ToolboxDoctorService.FormatText(_lastReport));
+        pkg.SetText(AxionBoxDoctorService.FormatText(_lastReport));
         Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(pkg);
         _summary.Text = "已复制脱敏体检摘要到剪贴板。";
     }

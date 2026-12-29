@@ -12,10 +12,10 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
-import toolbox_configuration as config
+import axionbox_configuration as config
 
 COMMANDS = ('screenshot', 'record-screen', 'screenshot-ocr', 'screenshot-translate', 'next-wallpaper', 'toggle-rgb', 'switch-scene', 'connect-rdp')
-MAINTENANCE = ('restart-autohotkey', 'reload-ime-hud', 'deploy-toolbox', 'diagnose-ime-hud-anchor', 'fix-rdp-clipboard-prompt', 'upgrade-packages')
+MAINTENANCE = ('restart-autohotkey', 'reload-ime-hud', 'deploy-axionbox', 'diagnose-ime-hud-anchor', 'fix-rdp-clipboard-prompt', 'upgrade-packages')
 NAMES = COMMANDS + MAINTENANCE
 FIELDS = {'general.enabled', 'notify.mode', 'diagnostics.scope',
           *('commands.' + x.replace('-', '_') for x in COMMANDS),
@@ -33,11 +33,11 @@ class RaycastCatalogTests(unittest.TestCase):
                          {f['key'] for f in spec['fields'] if f['type'] == 'string'})
         tracked = subprocess.check_output(['git', '-C', str(ROOT), 'ls-files', 'tools/raycast-scripts/*.ps1']).decode().splitlines()
         top = {Path(p).stem for p in tracked if len(Path(p).parts) == 3}
-        self.assertEqual(set(NAMES) | {'toolbox-settings'}, top)
-        self.assertNotIn('Test-ToolboxRaycastCommandEnabled', (ROOT / 'tools/raycast-scripts/toolbox-settings.ps1').read_text('utf-8-sig'))
+        self.assertEqual(set(NAMES) | {'axionbox-settings'}, top)
+        self.assertNotIn('Test-ToolboxRaycastCommandEnabled', (ROOT / 'tools/raycast-scripts/axionbox-settings.ps1').read_text('utf-8-sig'))
         reload = (ROOT / 'tools/raycast-scripts/reload-ime-hud.ps1').read_text('utf-8-sig')
         self.assertNotIn('Stop-Process', reload)
-        self.assertIn('Rebuild-ToolboxHud.ps1', reload)
+        self.assertIn('Rebuild-AxionBoxHud.ps1', reload)
         self.assertNotIn('dotnet publish', reload)
         self.assertNotIn('build-anchor-locator.ps1', reload)
 
@@ -191,7 +191,7 @@ class RaycastOptionWiringTests(unittest.TestCase):
         tracked = subprocess.check_output(['git', '-C', str(ROOT), 'ls-files', 'tools/raycast-scripts/*.ps1']).decode().splitlines()
         entries = [Path(p).stem for p in tracked if len(Path(p).parts) == 3]
         for name in entries:
-            if name == 'toolbox-settings':
+            if name == 'axionbox-settings':
                 continue
             source = (ROOT / 'tools/raycast-scripts' / (name + '.ps1')).read_text('utf-8-sig')
             if name == 'diagnose-ime-hud-anchor':
@@ -318,7 +318,7 @@ function Invoke-Case {
     [bool]$HasScoop = $true,
     [bool]$HasWinget = $true,
     [bool]$Elevated = $false,
-    [string]$MutexName = ('Local\Lat3ncyPkgTest-' + [guid]::NewGuid().ToString('N'))
+    [string]$MutexName = ('Local\AxionBoxPkgTest-' + [guid]::NewGuid().ToString('N'))
   )
   $calls = New-Object System.Collections.Generic.List[string]
   $runner = {
@@ -343,7 +343,7 @@ function Invoke-Case {
   return $res
 }
 
-$heldMutexName = 'Local\Lat3ncyPkgTest-Busy-' + [guid]::NewGuid().ToString('N')
+$heldMutexName = 'Local\AxionBoxPkgTest-Busy-' + [guid]::NewGuid().ToString('N')
 $acquired = [System.Threading.ManualResetEventSlim]::new($false)
 $release = [System.Threading.ManualResetEventSlim]::new($false)
 $holderPs = [powershell]::Create()
@@ -591,8 +591,8 @@ $res = Invoke-ToolboxPackageUpgrade -Mode 'all' -StatusWriter $statusWriter -Com
   -ElevatedChecker { $false } `
   -AhkController { param($op) @{ CanUpdate = $false; Stopped = $false; Reason = 'test-skip' } } `
   -RetryMsi1603Interactive $false `
-  -LogFilePath 'C:\Users\Jie\AppData\Local\lat3ncy-toolbox\package-upgrade.log' `
-  -MutexName ('Local\Lat3ncyPkgReplay-' + [guid]::NewGuid().ToString('N'))
+  -LogFilePath 'C:\Users\Jie\AppData\Local\axionbox\package-upgrade.log' `
+  -MutexName ('Local\AxionBoxPkgReplay-' + [guid]::NewGuid().ToString('N'))
 
 @{
   Result = $res
@@ -698,7 +698,7 @@ $res = Invoke-ToolboxPackageUpgrade -Mode 'scoop' -StatusWriter $statusWriter `
   -HeldAppsResolver {{ @() }} `
   -ElevatedChecker {{ $false }} `
   -HeartbeatIntervalSeconds 5 `
-  -MutexName ('Local\\Lat3ncyPkgE2E-' + [guid]::NewGuid().ToString('N'))
+  -MutexName ('Local\\AxionBoxPkgE2E-' + [guid]::NewGuid().ToString('N'))
 @{{
   Result = $res
   Lines  = @($statusLines)
@@ -781,7 +781,7 @@ $res = Invoke-ToolboxPackageUpgrade -Mode 'all' -StatusWriter $writer -CommandRu
   -HeldAppsResolver { @() } `
   -ElevatedChecker { $false } `
   -RetryMsi1603Interactive $false `
-  -MutexName ('Local\Lat3ncyPkgErr-' + [guid]::NewGuid().ToString('N'))
+  -MutexName ('Local\AxionBoxPkgErr-' + [guid]::NewGuid().ToString('N'))
 
 $fallbackLines = New-Object System.Collections.Generic.List[string]
 $fbWriter = { param([AllowEmptyString()][string]$Line) $fallbackLines.Add($Line) }
@@ -795,7 +795,7 @@ $fbRunner = {
 }
 $null = Invoke-ToolboxPackageUpgrade -Mode 'winget' -StatusWriter $fbWriter -CommandRunner $fbRunner `
   -WingetResolver { 'winget.exe' } `
-  -MutexName ('Local\Lat3ncyPkgFb-' + [guid]::NewGuid().ToString('N'))
+  -MutexName ('Local\AxionBoxPkgFb-' + [guid]::NewGuid().ToString('N'))
 
 @{
   Hints = $hints
@@ -838,7 +838,7 @@ $conInfo = Start-PackageUpgradeTerminal -TerminalScriptPath 'C:\repo\run-upgrade
   -ShellResolver { 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' } `
   -ProcessStarter { param($fp, $argList) $script:conCaptured = @{ FilePath = $fp; Args = @($argList) } }
 
-$termMutex = 'Local\Lat3ncyPkgTerm-' + [guid]::NewGuid().ToString('N')
+$termMutex = 'Local\AxionBoxPkgTerm-' + [guid]::NewGuid().ToString('N')
 $heldDuringLaunch = $false
 $termRes = Invoke-ToolboxPackageUpgrade -Mode 'terminal' -MutexName $termMutex -TerminalLauncher {
   $m = [System.Threading.Mutex]::new($false, $termMutex)
@@ -848,7 +848,7 @@ $termRes = Invoke-ToolboxPackageUpgrade -Mode 'terminal' -MutexName $termMutex -
   return @{ Launched = $true; Launcher = 'wt' }
 }
 
-$busyMutex = 'Local\Lat3ncyPkgTermBusy-' + [guid]::NewGuid().ToString('N')
+$busyMutex = 'Local\AxionBoxPkgTermBusy-' + [guid]::NewGuid().ToString('N')
 $acq = [System.Threading.ManualResetEventSlim]::new($false)
 $rel = [System.Threading.ManualResetEventSlim]::new($false)
 $ps = [powershell]::Create()
@@ -945,7 +945,7 @@ function Run-AhkCase {
     -HeldAppsResolver { @() } `
     -ElevatedChecker { $false } `
     -AhkController $ctrl `
-    -MutexName ('Local\Lat3ncyPkgAhk-' + [guid]::NewGuid().ToString('N'))
+    -MutexName ('Local\AxionBoxPkgAhk-' + [guid]::NewGuid().ToString('N'))
   return @{ Res = $res; Ops = @($ops); Calls = @($calls) }
 }
 
@@ -1006,7 +1006,7 @@ function Run-RetryCase {
   $res = Invoke-ToolboxPackageUpgrade -Mode 'winget' -CommandRunner $runner `
     -WingetResolver { 'winget.exe' } `
     -ElevatedChecker { $Elevated } `
-    -MutexName ('Local\Lat3ncyPkgMsiRetry-' + [guid]::NewGuid().ToString('N'))
+    -MutexName ('Local\AxionBoxPkgMsiRetry-' + [guid]::NewGuid().ToString('N'))
   return @{ Res = $res; Calls = @($calls) }
 }
 

@@ -8,7 +8,7 @@
 # @raycast.description Toggle Gigabyte fan + Hi75 lights. Ambient stays running.
 # @raycast.icon 💡
 
-# 单切换：只动 %LOCALAPPDATA%\lat3ncy-toolbox\rgb-disabled.flag。
+# 单切换：只动 %LOCALAPPDATA%\axionbox\rgb-disabled.flag。
 # 关灯不杀 Ambient / 不碰 OpenRGB 服务；开灯也不改主题调度器。
 # 本文件必须保存为 UTF-8 with BOM，否则 Windows PowerShell 5.1 会按系统 ANSI 误读中文。
 
@@ -27,9 +27,9 @@ $repositoryRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $rgbRoot = Join-Path $repositoryRoot 'tools\rgb'
 . (Join-Path $rgbRoot 'RgbRuntime.ps1')
 $startScript = Join-Path $rgbRoot 'Start-Ambient.ps1'
-. (Join-Path $repositoryRoot 'tools\ToolboxControls.ps1')
+. (Join-Path $repositoryRoot 'tools\AxionBoxControls.ps1')
 if(-not(Test-ToolboxModuleEnabled -Module rgb -RepoRoot $repositoryRoot)){return}
-$stateDir = Join-Path $env:LOCALAPPDATA 'lat3ncy-toolbox'
+$stateDir = Join-Path $env:LOCALAPPDATA 'axionbox'
 $disabledFlag = Join-Path $stateDir 'rgb-disabled.flag'
 
 function Test-AmbientRunning {
@@ -38,9 +38,9 @@ function Test-AmbientRunning {
 
 function Invoke-LightsOffOnce {
   # Ambient 没在跑时才调用。已在跑会抢 Hi75 HID。
-  $nativeCli = Join-Path $repositoryRoot 'out\toolbox-cli.exe'
+  $nativeCli = Join-Path $repositoryRoot 'out\axionbox-cli.exe'
   if (-not (Test-Path -LiteralPath $nativeCli -PathType Leaf)) {
-    throw "missing $nativeCli (run scripts\Build-Toolbox.ps1)"
+    throw "missing $nativeCli (run scripts\Build-AxionBox.ps1)"
   }
   $psi = New-Object System.Diagnostics.ProcessStartInfo
   $psi.FileName = $nativeCli
@@ -57,7 +57,7 @@ function Invoke-LightsOffOnce {
     }
     if (-not $proc.WaitForExit(12000)) {
       try { $proc.Kill() } catch {}
-      throw 'toolbox-cli rgb lights-off timed out'
+      throw 'axionbox-cli rgb lights-off timed out'
     }
     return ($proc.ExitCode -eq 0)
   } finally {

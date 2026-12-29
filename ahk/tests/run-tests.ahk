@@ -4,7 +4,7 @@
 
 ; Task 1 contract harness. Run via run-tests.ps1 so stale results are removed and
 ; AutoHotkey parse/include failures cannot be mistaken for a passing test run.
-resultFile := A_Args.Length >= 2 ? A_Args[2] : A_Temp "\lat3ncy-toolbox-test-result.txt"
+resultFile := A_Args.Length >= 2 ? A_Args[2] : A_Temp "\axionbox-test-result.txt"
 ToolboxControls.TestPath := resultFile ".controls.json"
 ToolboxControls.Active := Map()
 ToolboxControls.Loaded := true
@@ -232,7 +232,7 @@ rendererIncludePosition := InStr(mainSource, "#Include ..\shared\notify\renderer
 notifyIncludePosition := InStr(mainSource, "#Include ..\shared\notify\notify.ahk")
 panelIncludePosition := InStr(mainSource, "#Include ..\shared\notify\translation-panel.ahk")
 imeHudIncludePosition := InStr(mainSource, "#Include ..\shared\notify\ime-hud.ahk")
-toolboxInstanceIncludePosition := InStr(mainSource, "#Include ..\shared\notify\toolbox-instance.ahk")
+toolboxInstanceIncludePosition := InStr(mainSource, "#Include ..\shared\notify\axionbox-instance.ahk")
 pythonIncludePosition := InStr(mainSource, "#Include ..\shared\python.ahk")
 firstFeatureIncludePosition := InStr(mainSource, "#Include features\caps-lock-ime.ahk")
 lastFeatureIncludePosition := InStr(mainSource, "#Include features\foreground-process.ahk")
@@ -311,7 +311,7 @@ AssertEqual(true, HasMethod(Notify, "Popup"), "notify exposes cursor popup")
 AssertEqual(true, HasMethod(Notify, "ClampDuration"), "notify clamps HUD duration")
 AssertEqual(true, HasMethod(NotifyRenderer, "CloseOrphans"), "renderer can close orphan HUD windows")
 AssertEqual(true, HasMethod(NotifyRenderer, "ClampRefreshDuration"), "renderer caps refreshed HUD lifetime")
-AssertEqual("Lat3ncyNotifyHUD", NotifyRenderer.HudTitle, "renderer HUD title is stable")
+AssertEqual("AxionBoxNotifyHUD", NotifyRenderer.HudTitle, "renderer HUD title is stable")
 AssertEqual(10000, Notify.MaxDurationMs, "notify HUD hard cap stays 10s")
 AssertEqual(10000, NotifyRenderer.MaxDurationMs, "renderer HUD hard cap stays 10s")
 AssertEqual(650, Notify.ClampDuration(0), "zero duration falls back to default")
@@ -393,8 +393,8 @@ AssertEqual(true, CapsLockIme.UseImeHud, "Caps prefers WinUI ImeHud for CN/EN/CA
 AssertEqual(true, HasMethod(CapsLockIme, "ShowImeHud"), "Caps can show ImeHud states")
 AssertEqual(true, HasMethod(CapsLockIme, "IsImeHudEnabled"), "Caps can gate ImeHud to production")
 AssertEqual(false, CapsLockIme.IsImeHudEnabled(), "test mode does not launch ImeHud")
-AssertEqual("Lat3ncyImeHudWinUi", ImeHud.WindowClass, "ImeHud production class is WinUI")
-AssertEqual("Lat3ncyImeHudWinUi", ImeHud.WindowTitle, "ImeHud production title is WinUI")
+AssertEqual("AxionBoxImeHud", ImeHud.WindowClass, "ImeHud production class is WinUI")
+AssertEqual("AxionBoxImeHud", ImeHud.WindowTitle, "ImeHud production title is WinUI")
 AssertEqual(600, ImeHud.MessageTimeout, "ImeHud COPYDATA timeout stays short so a cold HUD retries fast")
 AssertEqual(3, ImeHud.SendAttempts, "ImeHud retries short COPYDATA timeouts before killing the HUD")
 AssertEqual(350, ImeHud.FirstWaitMs, "ImeHud does not block long when the caret helper has no answer yet")
@@ -423,7 +423,7 @@ AssertEqual(false, InputAnchor.IsRealCaretSource("focus-text"), "focus-text is n
 AssertEqual(false, InputAnchor.IsRealCaretSource("target-window-bottom"), "window-bottom is not a real caret")
 AssertEqual(false, InputAnchor.IsRealCaretSource(""), "empty source is not a real caret")
 
-followFile := A_Temp "\lat3ncy-follow-test-" A_TickCount ".txt"
+followFile := A_Temp "\axionbox-follow-test-" A_TickCount ".txt"
 try FileDelete(followFile)
 try FileAppend(
     "A|1500|900|22|text-caret`n"
@@ -451,8 +451,8 @@ ImeHud.DisableSend := false
 ImeHud._followFile := ""
 
 AssertEqual(false, HasMethod(NotifyPaths, "ImeHudExe"), "path resolver no longer exposes ImeHud.exe")
-AssertEqual("Lat3ncyImeHudWinUi", TranslationPanel.WindowClass, "WinUI translation client uses independent class")
-AssertEqual("Lat3ncyImeHudWinUi", TranslationPanel.WindowTitle, "WinUI translation client uses independent title")
+AssertEqual("AxionBoxImeHud", TranslationPanel.WindowClass, "WinUI translation client uses independent class")
+AssertEqual("AxionBoxImeHud", TranslationPanel.WindowTitle, "WinUI translation client uses independent title")
 AssertEqual(true, HasMethod(TranslationPanel, "OpenText"), "translation panel can OPEN with explicit source")
 AssertEqual(true, HasMethod(TranslationPanel, "SetResult"), "translation panel can send RESULT")
 AssertEqual(true, HasMethod(TranslationPanel, "Close"), "translation panel can CLOSE")
@@ -588,7 +588,7 @@ AssertEqual("probe-copy-path-image", SmartPaste.ChooseAction(false, true, false,
 AssertEqual("normal-paste", SmartPaste.ChooseAction(false, true, false, false), "other application image stays native")
 vsCodeTestRoot := A_Args.Length >= 3
     ? A_Args[3]
-    : A_Temp "\lat3ncy-vscode-folder-" SmartPaste.NewGuid()
+    : A_Temp "\axionbox-vscode-folder-" SmartPaste.NewGuid()
 DirCreate vsCodeTestRoot
 vsCodeTestFile := vsCodeTestRoot "\selected.txt"
 FileAppend "test", vsCodeTestFile, "UTF-8"
@@ -693,7 +693,7 @@ AssertEqual('"C:\\"', SmartPaste.QuoteArgument("C:\"), "quote root destination s
 AssertEqual(true, HasMethod(SmartPaste, "EnsureHelperAvailable"), "smart paste exposes helper validation")
 realSmartPasteHelper := A_ScriptDir "\..\features\smart-paste\save-clipboard-image.ps1"
 AssertEqual(realSmartPasteHelper, SmartPaste.EnsureHelperAvailable(realSmartPasteHelper), "smart paste helper exists")
-missingSmartPasteHelper := A_Temp "\lat3ncy-missing-smart-paste-helper-" SmartPaste.NewGuid() ".ps1"
+missingSmartPasteHelper := A_Temp "\axionbox-missing-smart-paste-helper-" SmartPaste.NewGuid() ".ps1"
 AssertThrows(
     () => SmartPaste.EnsureHelperAvailable(missingSmartPasteHelper),
     "智能粘贴辅助脚本不存在",
@@ -740,7 +740,7 @@ AssertEqual(false, SpeakSelectedText.HasSpeakableText("123456"), "speak rejects 
 AssertEqual(false, SpeakSelectedText.HasSpeakableText("!@#$%^&*()"), "speak rejects pure symbols")
 AssertEqual(false, SpeakSelectedText.HasSpeakableText("   "), "speak rejects whitespace")
 AssertEqual("hello world", SpeakSelectedText.Normalize("  hello world  "), "speak normalizes whitespace")
-ttsRuntimeFixture := A_Temp "\lat3ncy-tts-runtime-" A_TickCount
+ttsRuntimeFixture := A_Temp "\axionbox-tts-runtime-" A_TickCount
 try {
     DirCreate ttsRuntimeFixture "\.venv\Scripts"
     runtimeCandidate := ttsRuntimeFixture "\.venv\Scripts\pythonw.exe"
@@ -816,7 +816,7 @@ mergedDotNames := ToggleDotfiles.MergeNames([".dartServer"], [".dartServer", ".l
 AssertEqual(2, mergedDotNames.Length, "dotfiles merge keeps unique names")
 AssertEqual(".dartServer", mergedDotNames[1], "dotfiles merge keeps first occurrence")
 AssertEqual(".lingma", mergedDotNames[2], "dotfiles merge appends new names")
-dotfilesTestRoot := A_Temp "\lat3ncy-dotfiles-" A_TickCount
+dotfilesTestRoot := A_Temp "\axionbox-dotfiles-" A_TickCount
 dotfilesStateFile := dotfilesTestRoot "\state.ini"
 DirCreate dotfilesTestRoot "\.git"
 FileAppend "", dotfilesTestRoot "\.gitignore"
@@ -867,8 +867,8 @@ foregroundSource := FileRead(A_ScriptDir "\..\features\foreground-process.ahk", 
 notifySourceForToast := FileRead(A_ScriptDir "\..\..\shared\notify\notify.ahk", "UTF-8")
 toastSource := FileRead(A_ScriptDir "\..\..\shared\notify\toast.ps1", "UTF-8")
 toastAdapterSource := FileRead(A_ScriptDir "\..\..\tools\raycast-scripts\_lib\notify.ps1", "UTF-8")
-themeEngineSource := FileRead(A_ScriptDir "\..\..\src\Toolbox.Core\Theme\ThemeSchedulerEngine.cs", "UTF-8")
-themeCursorSource := FileRead(A_ScriptDir "\..\..\src\Toolbox.Core\Theme\CursorSchemeService.cs", "UTF-8")
+themeEngineSource := FileRead(A_ScriptDir "\..\..\src\AxionBox.Core\Theme\ThemeSchedulerEngine.cs", "UTF-8")
+themeCursorSource := FileRead(A_ScriptDir "\..\..\src\AxionBox.Core\Theme\CursorSchemeService.cs", "UTF-8")
 themeHostedSource := FileRead(A_ScriptDir "\..\..\tools\ime-hud-winui\ThemeHostedService.cs", "UTF-8")
 themeConfigSource := FileRead(A_ScriptDir "\..\..\tools\theme-scheduler\config.toml", "UTF-8")
 audioSwitcherSource := FileRead(A_ScriptDir "\..\features\audio-switcher.ahk", "UTF-8")
@@ -885,7 +885,7 @@ AssertContains(runNoWindowSource, 'throw Error("超时")', "no-window helper rep
 AssertContains(runNoWindowSource, "stdInputOffset := A_PtrSize = 8 ? 80 : 56", "STARTUPINFO standard handles use documented offsets")
 AssertNotContains(runNoWindowSource, "stdInputOffset := A_PtrSize = 8 ? 72 : 56", "STARTUPINFO does not treat lpReserved2 as stdin")
 AssertEqual(42, ProcessNoWindow.RunWait("cmd.exe /c exit 42"), "no-window helper returns child exit code")
-noWindowOut := A_Temp "\lat3ncy-nowindow-" A_TickCount ".txt"
+noWindowOut := A_Temp "\axionbox-nowindow-" A_TickCount ".txt"
 try {
     AssertEqual(0, ProcessNoWindow.RunWait("cmd.exe /c echo nowindow-ok", noWindowOut), "no-window helper can redirect stdout")
     AssertEqual(true, FileExist(noWindowOut) != "", "no-window helper creates stdout file")
@@ -924,7 +924,7 @@ try {
 AssertEqual(true, AsyncTimerTicks > 0, "timer ticks are observable after the async job finishes")
 
 ; --- 异步 stdout 重定向：Done 之后再读文件，内容完整可解析 ---
-asyncOutFile := A_Temp "\lat3ncy-async-out-" A_TickCount "-" Random(1000, 9999) ".txt"
+asyncOutFile := A_Temp "\axionbox-async-out-" A_TickCount "-" Random(1000, 9999) ".txt"
 asyncOutJob := ProcessNoWindow.StartAsync("cmd.exe /c echo async-ok", asyncOutFile, 10000)
 try {
     WaitAsyncJob(asyncOutJob)
@@ -1015,8 +1015,8 @@ AssertEqual("e40c292c", ToolboxInstance.Hash("a"), "instance hash FNV a")
 AssertEqual("e40c292c", ToolboxInstance.Hash("A"), "instance hash lower-cases input")
 AssertEqual("1a47e90b", ToolboxInstance.Hash("abc"), "instance hash FNV abc")
 AssertEqual(ToolboxInstance.Hash("C:\Repo\"), ToolboxInstance.Hash("c:\repo"), "instance hash trims slash and case")
-AssertEqual(true, InStr(ToolboxInstance.MutexName("C:\Repo"), "Local\Lat3ncyToolboxInstance-") = 1, "instance mutex name stays namespaced")
-markerTestRepo := A_Temp "\lat3ncy-marker-test-" A_TickCount "-" Random(1000, 9999)
+AssertEqual(true, InStr(ToolboxInstance.MutexName("C:\Repo"), "Local\AxionBox-Instance-") = 1, "instance mutex name stays namespaced")
+markerTestRepo := A_Temp "\axionbox-marker-test-" A_TickCount "-" Random(1000, 9999)
 markerHandle := ToolboxInstance.Init(markerTestRepo)
 AssertEqual(true, markerHandle != 0, "instance marker creates a named mutex")
 openedMarker := DllCall("OpenMutexW", "UInt", 0x00100000, "Int", 0, "WStr", ToolboxInstance.MutexName(markerTestRepo), "Ptr")
@@ -1025,7 +1025,7 @@ if openedMarker
     DllCall("CloseHandle", "Ptr", openedMarker)
 
 ; --- 翻译模块实际 Poll() 入口：完成 / 超时 / 取消 / 用户关面板 ---
-pollDir := A_Temp "\lat3ncy-translate-poll-" A_TickCount "-" Random(1000, 9999)
+pollDir := A_Temp "\axionbox-translate-poll-" A_TickCount "-" Random(1000, 9999)
 DirCreate pollDir
 try {
     ; 完成：定时器必须先 Poll() 子进程，再读结果并填面板。
@@ -1201,7 +1201,7 @@ AssertEqual(true, leakJob.HandlesClosed, "audio switcher disposes an unfinished 
 AssertEqual("", AudioSwitcher.Job, "audio switcher clears the job reference on finish")
 AssertEqual(false, AudioSwitcher.Busy, "audio switcher releases the busy flag on finish")
 AssertEqual(false, FileExist(A_ScriptDir "\..\..\tools\audio-switcher\AudioSwitcher.cs") != "", "legacy AudioSwitcher.cs is retired")
-audioSwitcherCs := FileRead(A_ScriptDir "\..\..\src\Toolbox.Core\Audio\AudioSwitcherService.cs", "UTF-8")
+audioSwitcherCs := FileRead(A_ScriptDir "\..\..\src\AxionBox.Core\Audio\AudioSwitcherService.cs", "UTF-8")
 audioSwitcherCfg := FileRead(A_ScriptDir "\..\..\tools\audio-switcher\config.toml", "UTF-8")
 AssertContains(audioSwitcherCs, "class AudioSwitcherService", "native .NET 10 AudioSwitcherService is present")
 AssertContains(audioSwitcherCs, "0000110B-0000-1000-8000-00805F9B34FB", "audio switcher enables A2DP sink only")
@@ -1266,7 +1266,7 @@ AssertContains(toggleRgbSource, "RGB 灯光已关闭", "toggle RGB reports light
 AssertContains(toggleRgbSource, "RGB 灯光已开启", "toggle RGB reports lights on")
 AssertNotContains(toggleRgbSource, "Show-ToolboxNotify", "toggle RGB no longer uses shared HUD")
 AssertContains(nextWallpaperSource, "@raycast.mode silent", "next wallpaper stays silent so Raycast closes")
-AssertContains(nextWallpaperSource, "out\toolbox-cli.exe", "next wallpaper delegates to native toolbox-cli")
+AssertContains(nextWallpaperSource, "out\axionbox-cli.exe", "next wallpaper delegates to native axionbox-cli")
 AssertContains(nextWallpaperSource, "theme next-wallpaper", "next wallpaper invokes native theme next-wallpaper command")
 AssertNotContains(nextWallpaperSource, "ThemeUtils.ps1", "next wallpaper no longer depends on legacy ThemeUtils.ps1")
 AssertNotContains(nextWallpaperSource, "Show-SystemToast -Title 'Wallpaper and lock screen updated'", "next wallpaper success stays silent")
@@ -1308,7 +1308,7 @@ AssertContains(foregroundSource, "return this.Restart(_hotkeyName)", "explorer C
 AssertContains(foregroundSource, "this.RestartExplorer()", "explorer restart still has dedicated path")
 AssertContains(foregroundSource, "this.LastTick := A_TickCount", "debounce clock starts after action ends")
 AssertContains(notifySourceForToast, "static FlushToast(*)", "notify coalesces toast to last pending")
-AssertContains(toastSource, "lat3ncy-toolbox", "toast replaces previous toolbox notification")
+AssertContains(toastSource, "axionbox", "toast replaces previous toolbox notification")
 AssertEqual(true, ForegroundProcess.IsProtected("dwm.exe", "restart"), "system process stays protected")
 AssertEqual(false, ForegroundProcess.IsProtected("Code.exe", "kill"), "normal app can be killed")
 AssertEqual("Code", ForegroundProcess.DisplayName("Code.exe"), "process display name drops exe")
@@ -1337,8 +1337,8 @@ AssertContains(speakSource, "ProcessNoWindow.StartAsync(", "speak warmup no long
 AssertNotContains(speakSource, "ProcessNoWindow.RunWait(", "speak warmup has no synchronous wait")
 AssertEqual(true, HasMethod(SpeakSelectedText, "PollWarmup"), "speak completes headset warmup through a timer poll")
 AssertNotContains(speakSource, "ShortText(raw", "speak never logs the selected text")
-AssertContains(speakSource, "lat3ncy-tts-in-", "speak uses unique TTS input files")
-AssertNotContains(speakSource, "lat3ncy-tts-input.txt", "speak no longer reuses a fixed TTS input file")
+AssertContains(speakSource, "axionbox-tts-in-", "speak uses unique TTS input files")
+AssertNotContains(speakSource, "axionbox-tts-input.txt", "speak no longer reuses a fixed TTS input file")
 AssertContains(speakSource, "WatchPid", "speak watches the TTS pid to delete temp input")
 AssertContains(speakSource, 'ClipboardAll()', "speak captures clipboard safely")
 AssertContains(speakSource, 'finally', "speak restores clipboard in finally block")
@@ -1374,7 +1374,7 @@ AssertContains(translatePySource, "except AuthError:", "cloud auth does not fall
 AssertContains(translatePySource, "腾讯云密钥无效", "Tencent auth toast text is stable")
 AssertContains(translateCfgSource, 'engine = "tencent"', "translate config defaults to Tencent")
 AssertContains(translateCfgSource, "timeout_s = 4", "translate request timeout stays 4s")
-ambientSource := FileRead(A_ScriptDir "\..\..\src\Toolbox.Core\Rgb\RgbAmbientService.cs", "UTF-8")
+ambientSource := FileRead(A_ScriptDir "\..\..\src\AxionBox.Core\Rgb\RgbAmbientService.cs", "UTF-8")
 AssertContains(ambientSource, "Transient desktop lock", "native ambient swallows capture exceptions in the main loop")
 AssertContains(ambientSource, "IsQuitRequested", "native ambient checks scoped quit request")
 AssertContains(ambientSource, "hi75.TickKeepalive()", "native ambient keeps Hi75 alive across transient capture errors")
@@ -1391,7 +1391,7 @@ pathsSource := FileRead(A_ScriptDir "\..\..\shared\notify\paths.ahk", "UTF-8")
 translationPanelSource := FileRead(A_ScriptDir "\..\..\shared\notify\translation-panel.ahk", "UTF-8")
 anchorSource := FileRead(A_ScriptDir "\..\..\shared\notify\anchor.ahk", "UTF-8")
 locatorSource := FileRead(A_ScriptDir "\..\..\shared\notify\AnchorLocator.cs", "UTF-8")
-hardcodedRepoRoot := "C:\Users\Jie\Projects\lat3ncy-scripts-toolbox"
+hardcodedRepoRoot := "C:\Users\Jie\Projects\axionbox"
 for sourcePair in [
     ["main.ahk", mainSource],
     ["notify.ahk", notifySource],
@@ -1412,7 +1412,7 @@ AssertNotContains(runnerSource, "ImeHud.dll", "test runner no longer executes WP
 AssertContains(runnerSource, "legacy tools/ime-hud still exists", "test runner rejects leftover WPF ImeHud directory")
 imeHudClientSource := FileRead(A_ScriptDir "\..\..\shared\notify\ime-hud.ahk", "UTF-8")
 AssertContains(imeHudClientSource, "class ImeHud", "IME HUD client exists")
-AssertContains(imeHudClientSource, "Lat3ncyImeHudWinUi", "IME HUD client talks to WinUI title")
+AssertContains(imeHudClientSource, "AxionBoxImeHud", "IME HUD client talks to WinUI title")
 AssertContains(imeHudClientSource, "NotifyPaths.ImeHudWinUiExe()", "IME HUD client resolves WinUI exe")
 AssertContains(imeHudClientSource, "User32\FindWindowW", "IME HUD client finds the hidden resident window")
 ; WinExist 会跳过隐藏窗口，但 Show() 取前台窗口时用它是对的：
@@ -1464,12 +1464,12 @@ AssertContains(imeHudClientSource, "static Warm()", "IME HUD warms the resident 
 AssertContains(imeHudClientSource, "static BuildStateCommand(", "IME HUD can format STATE without launching WinUI")
 AssertNotContains(imeHudClientSource, "x := 0, y := 0, durationMs := 0", "IME HUD Show no longer defaults caret to origin")
 AssertNotContains(imeHudClientSource, "NotifyPaths.ImeHudExe()", "IME HUD client does not launch ImeHud.exe")
-AssertNotContains(imeHudClientSource, "Lat3ncyImeHud`"", "IME HUD client does not look up a non-WinUI HUD title")
+AssertContains(imeHudClientSource, "`"AxionBoxImeHud`"", "IME HUD client targets the exact WinUI HUD title")
 AssertContains(translationPanelSource, "class TranslationPanel", "WinUI translation client exists")
-AssertContains(translationPanelSource, "Lat3ncyImeHudWinUi", "translation client talks to independent WinUI title")
+AssertContains(translationPanelSource, "AxionBoxImeHud", "translation client talks to independent WinUI title")
 AssertContains(translationPanelSource, "NotifyPaths.ImeHudWinUiExe()", "translation client resolves WinUI exe")
 AssertNotContains(translationPanelSource, "NotifyPaths.ImeHudExe()", "translation client does not launch ImeHud.exe")
-AssertNotContains(translationPanelSource, "Lat3ncyImeHud`"", "translation client does not look up a non-WinUI HUD title")
+AssertContains(translationPanelSource, "`"AxionBoxImeHud`"", "translation client targets the exact WinUI HUD title")
 AssertContains(translationPanelSource, "WM_COPYDATA", "translation client sends WM_COPYDATA")
 AssertContains(translateSource, "#Include ..\..\shared\notify\translation-panel.ahk", "translate loads WinUI panel client")
 AssertContains(anchorSource, "NotifyPaths.LocatorExe()", "anchor resolves locator without assuming the entry directory")
@@ -1480,14 +1480,14 @@ AssertContains(anchorSource, "rcCaretOffset := 8 + 6 * A_PtrSize", "Win32 caret 
 AssertEqual(true, InStr(anchorSource, "GetWin32Caret(activeHwnd)") < InStr(anchorSource, "RunWait("), "Win32 caret precedes locator process")
 AssertNotContains(pathsSource, "HudHostExe", "path resolver no longer exposes hud-host.exe")
 AssertNotContains(rendererSource, "ShowChipWithHost", "renderer no longer routes chips through hud host")
-AssertNotContains(rendererSource, "lat3ncy-hud-host", "renderer no longer uses hud host pipe")
+AssertNotContains(rendererSource, "axionbox-hud-host", "renderer no longer uses hud host pipe")
 AssertContains(notifySource, "#Include paths.ahk", "notify API loads path resolver")
 AssertContains(notifySource, "#Include run-nowindow.ahk", "notify API loads no-window process helper")
 AssertContains(notifySource, "ProcessNoWindow.Run(", "toast launches PowerShell without a console")
 AssertNotContains(notifySource, "WindowStyle Hidden", "toast no longer uses Hidden window style")
 AssertContains(notifySource, "this.ShowToolTip(icon, text, duration)", "toast failure falls back to ToolTip")
 AssertContains(mainSource, "for arg in A_Args", "debug/test flags scan all arguments")
-AssertContains(mainSource, 'A_Temp "\lat3ncy-toolbox-notify.log"', "debug log stays in TEMP")
+AssertContains(mainSource, 'A_Temp "\axionbox-notify.log"', "debug log stays in TEMP")
 AssertNotContains(mainSource, "debug-notify.log", "main no longer writes repo-root debug log")
 smartPasteHelperSource := FileRead(A_ScriptDir "\..\features\smart-paste\save-clipboard-image.ps1", "UTF-8")
 AssertContains(capsLockSource, "_imeTargetControlHwnd", "Caps snapshots the control HWND on key down")
@@ -1528,7 +1528,7 @@ AssertContains(rendererSource, "EnableSystemDropShadow", "chip enables system dr
 AssertContains(rendererSource, "CS_DROPSHADOW", "chip uses CS_DROPSHADOW")
 AssertContains(rendererSource, "opaqueClient ? 3 : 2", "chip uses ROUNDSMALL corners")
 AssertContains(rendererSource, "theme.ChipBg", "chip fill is independent from long HUD")
-AssertContains(rendererSource, "static HudTitle := `"Lat3ncyNotifyHUD`"", "renderer tags HUD windows for orphan recovery")
+AssertContains(rendererSource, "static HudTitle := `"AxionBoxNotifyHUD`"", "renderer tags HUD windows for orphan recovery")
 AssertContains(rendererSource, "static ClampRefreshDuration(duration)", "renderer caps continuous HUD refresh")
 AssertContains(rendererSource, "static CloseOrphans()", "renderer recovers orphan HUD windows")
 AssertContains(notifySource, "static ClampDuration(duration, fallback := 0)", "notify clamps zero and huge durations")
@@ -1671,7 +1671,7 @@ TtsLifecycleTests()
 #Include text-workflow.ahk
 #Include translation-lifecycle.ahk
 #Include translation-request-files.ahk
-#Include toolbox-controls.ahk
+#Include axionbox-controls.ahk
 
 FileAppend "PASS: core assertions`n", resultFile
 ExitApp 0

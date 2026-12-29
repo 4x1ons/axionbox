@@ -10,7 +10,7 @@
 ;
 ;   Windows 在盖子开合时一定会广播 PBT_POWERSETTINGCHANGE
 ;   （GUID_LIDSWITCH_STATE_CHANGE），这与 LIDACTION 取值无关。
-;   这里监听该广播，把状态写到 %LOCALAPPDATA%\lat3ncy-toolbox\lid-state.json。
+;   这里监听该广播，把状态写到 %LOCALAPPDATA%\axionbox\lid-state.json。
 ;
 ; 【2026-11-12 关键修正】之前收不到任何事件，原因是两个常量写错了：
 ;   GUID_LIDSWITCH_STATE_CHANGE 必须是 BA3E0F4D-B817-4094-A2D1-D56379E6A0F3
@@ -41,7 +41,7 @@ class LidStateBroadcast {
         if this.Started
             return
 
-        dir := EnvGet("LOCALAPPDATA") "\lat3ncy-toolbox"
+        dir := EnvGet("LOCALAPPDATA") "\axionbox"
         if !DirExist(dir)
             DirCreate dir
         this.StateFile := dir "\lid-state.json"
@@ -168,7 +168,7 @@ class LidStateBroadcast {
 
     static Log(msg) {
         try {
-            p := EnvGet("TEMP") "\lat3ncy-lid-broadcast.log"
+            p := EnvGet("TEMP") "\axionbox-lid-broadcast.log"
             FileAppend Format("[{1}] {2}`n", FormatTime(, "yyyy-MM-dd HH:mm:ss"), msg), p, "UTF-8"
         }
     }

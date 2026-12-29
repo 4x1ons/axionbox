@@ -10,7 +10,7 @@
 
 面板更多菜单提供原文朗读、重试、单次中英目标切换。`ACTIONS` 可追加第七段 busy 0/1，旧六段保持兼容；`PANEL|PROGRESS|requestId|completed|total|failed` 只更新匹配上下文，最多 200 段。回传动作 1=译文朗读/停止、2=关闭、3=重试、4=原文朗读/停止、5/6/7=中文/英文/自动目标；文本继续只由 AHK 持有，消息没有选中文字。
 
-AHK CapsLock IME 状态芯片和 Caps+F 翻译链都打本进程主窗口 `Lat3ncyImeHudWinUi`。
+AHK CapsLock IME 状态芯片和 Caps+F 翻译链都打本进程主窗口 `AxionBoxImeHud`。
 
 截图翻译也使用现有面板。标题栏新增“朗读译文 / 停止朗读”按钮（Alt+R），等待译文时禁用，沿用原有尺寸/ThemeResource 与键盘焦点样式。按钮只回传请求编号，不读取选区或剪贴板；实际 TTS 任务由 AHK 管理。
 
@@ -36,9 +36,9 @@ HWND + Island 只创建一次，之后 `ShowNoActivate` / `Hide` 复用。默认
 本进程的窗口和锁：
 
 ```text
-WindowClass = Lat3ncyImeHudWinUi
-WindowTitle = Lat3ncyImeHudWinUi
-MutexName   = Local\Lat3ncyImeHudWinUi
+WindowClass = AxionBoxImeHud
+WindowTitle = AxionBoxImeHud
+MutexName   = Local\AxionBox-ImeHud
 ```
 
 只查找本 Renderer。
@@ -133,8 +133,8 @@ QUIT
 不混文字按钮，不暴露原文复制钮，不改这三套图标 path。
 
 ```text
-WindowClass = Lat3ncyImeHudWinUiPanel
-WindowTitle = Lat3ncyImeHudWinUiPanel
+WindowClass = AxionBoxImeHudPanel
+WindowTitle = AxionBoxImeHudPanel
 WS_POPUP + TOOLWINDOW + TOPMOST
 没有 WS_EX_NOACTIVATE / WS_EX_TRANSPARENT
 不返回 HTTRANSPARENT
@@ -252,7 +252,7 @@ dotnet publish .\tools\ime-hud-winui\ImeHudWinUi.csproj `
 | `dotnet publish` | 通过 |
 | `out\resources.pri` | 有，约 1.3 MB |
 | `--self-test` | exit 0 |
-| 常驻启动 | mutex claimed，类名 `Lat3ncyImeHudWinUi` |
+| 常驻启动 | mutex claimed，类名 `AxionBoxImeHud` |
 | 宿主圆角 | `corner=3`（`ROUNDSMALL`） |
 | Island 材质 | `DesktopAcrylicController recipe=Acrylic.Default input-active=True` |
 | 站点 chrome | `accepted=False optional=True`，不算失败 |
@@ -318,7 +318,7 @@ ahk/features/translate-selected-text.ahk
 约束：
 
 * `MouseGetPos` 必须 `CoordMode "Mouse", "Screen"`。WinUI 按屏幕物理像素解释；客户区坐标会把右窗选区画到左边
-* 只找 `Lat3ncyImeHudWinUi` 主 HWND，不找面板 `Lat3ncyImeHudWinUiPanel`
+* 只找 `AxionBoxImeHud` 主 HWND，不找面板 `AxionBoxImeHudPanel`
 * payload 含 `|` / 换行时走 `WM_COPYDATA`，不要把完整协议塞进命令行
 * 冷启动只拉起 `ImeHudWinUi.exe`，等主 HWND 出现后再发第一条 `OPEN`
 * `CLOSE` 找不到窗口就当作已经关上，不再冷启动
@@ -327,7 +327,7 @@ ahk/features/translate-selected-text.ahk
 
 设置中心采用 WinUI `NavigationView` 左栏菜单，右侧显示常规、功能与快捷键及八个模块配置。透明 Logo 随 publish 复制到 `Assets`，参与源码戳。主托盘复用 HUD HWND 和现有 UI Dispatcher，设置中可隐藏；读取任务栏主题以显示白色/黑色图标。`TaskbarCreated` 后重新注册，退出先删 Shell 图标再释放 HICON。完整使用和生效时机见 [设置中心](../settings/README.md)。
 
-窗口使用 WinUI 内置 `TitleBar`（系统标题按钮保留），通过 `AppWindow.SetIcon` 绑定彩色 Logo，保留任务切换器入口。页面标题与正文同一边界，功能开关在标题右侧；中文折叠分组和类型专用控件取代原来的原始字段布局。非敏感偏好及写锁使用仓库 `.toolbox-state/`，兼容旧用户目录偏好，避免低完整性 apphost 保存锁时被拒。
+窗口使用 WinUI 内置 `TitleBar`（系统标题按钮保留），通过 `AppWindow.SetIcon` 绑定彩色 Logo，保留任务切换器入口。页面标题与正文同一边界，功能开关在标题右侧；中文折叠分组和类型专用控件取代原来的原始字段布局。非敏感偏好及写锁使用仓库 `.axionbox-state/`，兼容旧用户目录偏好，避免低完整性 apphost 保存锁时被拒。
 
 `--self-test` 包含托盘结构布局、透明度与真实图标句柄创建/回收；`--settings-lifecycle-test` 包含两轮全部页面、Logo、三种导航宽度以及模拟 Shell 的托盘生命周期，不改实际控制偏好。探测不是物理点击或真实 Explorer 重启测试。
 

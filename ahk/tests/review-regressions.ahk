@@ -42,11 +42,11 @@ ReviewRegressions() {
     DirCreate root
     oldConfig := CaffeineIndicator.ConfigPath
     oldClockFile := ImeHud._caretServerFile
-    oldEnv := EnvGet("LAT3NCY_COFFEE_TEST_DIR")
+    oldEnv := EnvGet("AXIONBOX_COFFEE_TEST_DIR")
     try {
-        EnvSet "LAT3NCY_COFFEE_TEST_DIR", root
+        EnvSet "AXIONBOX_COFFEE_TEST_DIR", root
         config := root "\config.toml"
-        FileAppend '[caffeine]`ncoffee_dir = "%LAT3NCY_COFFEE_TEST_DIR%" # test`n', config, "UTF-8-RAW"
+        FileAppend '[caffeine]`ncoffee_dir = "%AXIONBOX_COFFEE_TEST_DIR%" # test`n', config, "UTF-8-RAW"
         CaffeineIndicator.ConfigPath := config
         AssertEqual(root, CaffeineIndicator.CoffeeDirectory(), "indicator honors configured directory and environment expansion")
         pid := DllCall("GetCurrentProcessId", "UInt")
@@ -144,7 +144,7 @@ ReviewRegressions() {
     } finally {
         CaffeineIndicator.ConfigPath := oldConfig
         ImeHud._caretServerFile := oldClockFile
-        EnvSet "LAT3NCY_COFFEE_TEST_DIR", oldEnv
+        EnvSet "AXIONBOX_COFFEE_TEST_DIR", oldEnv
         loop files root "\*", "F"
             FileDelete A_LoopFileFullPath
         DirDelete root

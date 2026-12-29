@@ -18,7 +18,7 @@ class AudioSwitcher {
         SplitPath A_LineFile, , &featuresDir
         SplitPath featuresDir, , &ahkDir
         SplitPath ahkDir, , &repoDir
-        return repoDir "\out\toolbox-cli.exe"
+        return repoDir "\out\axionbox-cli.exe"
     }
 
     static ExePath() {
@@ -92,7 +92,7 @@ class AudioSwitcher {
 
     static BuildToggleCommand(exe, elevated := false) {
         SplitPath exe, &exeName
-        toggleArgs := (StrLower(exeName) = "toolbox-cli.exe") ? "audio --toggle" : "--toggle"
+        toggleArgs := (StrLower(exeName) = "axionbox-cli.exe") ? "audio --toggle" : "--toggle"
         if !elevated
             return '"' exe '" ' toggleArgs
         useSudo := this.ResolveSudo()
@@ -107,7 +107,7 @@ class AudioSwitcher {
 
     ; 非等待启动。输出文件被占用时退回无输出模式（仍执行 SetDefault）。
     static StartToggleJob(command, timeoutMs) {
-        tempFile := A_Temp "\lat3ncy-audio-switcher-" A_TickCount "-" Random(1000, 9999) ".txt"
+        tempFile := A_Temp "\axionbox-audio-switcher-" A_TickCount "-" Random(1000, 9999) ".txt"
         try FileDelete tempFile
         try {
             job := ProcessNoWindow.StartAsync(command, tempFile, timeoutMs)

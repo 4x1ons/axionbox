@@ -7,7 +7,7 @@ using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>
 /// 翻译面板 Island 内容。独立于 32×32 IME 芯片，可点击、可钉住、可拖动。
@@ -372,10 +372,10 @@ internal sealed class TranslationPanel
             {
                 try
                 {
-                    string repo = Lat3ncyToolbox.Core.Config.RepoLocator.FindRepositoryRoot() ?? AppContext.BaseDirectory;
-                    using var doc = System.Text.Json.JsonDocument.Parse(Lat3ncyToolbox.Core.Ops.PreferencesBridgeService.GetSnapshotJson(repo));
+                    string repo = AxionBox.Core.Config.RepoLocator.FindRepositoryRoot() ?? AppContext.BaseDirectory;
+                    using var doc = System.Text.Json.JsonDocument.Parse(AxionBox.Core.Ops.PreferencesBridgeService.GetSnapshotJson(repo));
                     string rev = doc.RootElement.GetProperty("revision").GetString() ?? "";
-                    Lat3ncyToolbox.Core.Ops.PreferencesBridgeService.ApplyRequestJson(repo, new
+                    AxionBox.Core.Ops.PreferencesBridgeService.ApplyRequestJson(repo, new
                     {
                         revision = rev,
                         changes = new { tts = new { rate = targetRate } }
@@ -390,9 +390,9 @@ internal sealed class TranslationPanel
     void PopulateAiMenu()
     {
         _aiMenu.Items.Clear();
-        string repo = Lat3ncyToolbox.Core.Config.RepoLocator.FindRepositoryRoot() ?? AppContext.BaseDirectory;
-        IReadOnlyList<Lat3ncyToolbox.Core.Translate.AiPromptPreset> presets;
-        try { presets = new Lat3ncyToolbox.Core.Translate.TranslationEngine(repo).GetAiPromptPresets(); }
+        string repo = AxionBox.Core.Config.RepoLocator.FindRepositoryRoot() ?? AppContext.BaseDirectory;
+        IReadOnlyList<AxionBox.Core.Translate.AiPromptPreset> presets;
+        try { presets = new AxionBox.Core.Translate.TranslationEngine(repo).GetAiPromptPresets(); }
         catch { return; }
 
         foreach (var preset in presets)
@@ -407,7 +407,7 @@ internal sealed class TranslationPanel
     void PopulateHistoryMenu()
     {
         _historyMenu.Items.Clear();
-        var store = Lat3ncyToolbox.Core.Translate.TranslationHistoryService.Load();
+        var store = AxionBox.Core.Translate.TranslationHistoryService.Load();
         var toggle = new ToggleMenuFlyoutItem
         {
             Text = "记录本地历史（默认关闭）",
@@ -415,7 +415,7 @@ internal sealed class TranslationPanel
         };
         toggle.Click += (_, _) =>
         {
-            try { Lat3ncyToolbox.Core.Translate.TranslationHistoryService.SetEnabled(toggle.IsChecked); }
+            try { AxionBox.Core.Translate.TranslationHistoryService.SetEnabled(toggle.IsChecked); }
             catch { }
         };
         _historyMenu.Items.Add(toggle);
@@ -437,7 +437,7 @@ internal sealed class TranslationPanel
             var clear = new MenuFlyoutItem { Text = "清空本地历史" };
             clear.Click += (_, _) =>
             {
-                try { Lat3ncyToolbox.Core.Translate.TranslationHistoryService.Clear(); }
+                try { AxionBox.Core.Translate.TranslationHistoryService.Clear(); }
                 catch { }
             };
             _historyMenu.Items.Add(clear);

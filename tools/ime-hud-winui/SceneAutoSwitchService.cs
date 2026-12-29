@@ -1,13 +1,13 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using Lat3ncyToolbox.Core.Config;
-using Lat3ncyToolbox.Core.Ops;
+using AxionBox.Core.Config;
+using AxionBox.Core.Ops;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>
 /// Event-aware foreground process watcher for Scene Engine 2.0.
-/// Completely zero-wakeup when all auto-switch rules are disabled: watches `.toolbox-state\scene-rules.json`
+/// Completely zero-wakeup when all auto-switch rules are disabled: watches `.axionbox-state\scene-rules.json`
 /// via `FileSystemWatcher` and only arms the 2.5s poll timer while at least one auto rule is active.
 /// </summary>
 internal sealed class SceneAutoSwitchService : IDisposable
@@ -30,7 +30,7 @@ internal sealed class SceneAutoSwitchService : IDisposable
     public SceneAutoSwitchService(string repoRoot)
     {
         _repoRoot = RepoLocator.CanonicalizePath(repoRoot);
-        _stateDir = Path.Combine(_repoRoot, ".toolbox-state");
+        _stateDir = Path.Combine(_repoRoot, ".axionbox-state");
         _rulesPath = Path.Combine(_stateDir, "scene-rules.json");
         _timer = new Timer(_ => OnTick(), null, Timeout.Infinite, Timeout.Infinite);
 

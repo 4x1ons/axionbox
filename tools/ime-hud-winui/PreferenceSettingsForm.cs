@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.UI.Windowing;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>One text service per page, sharing the typed settings editors.</summary>
 internal sealed class PreferenceSettingsForm

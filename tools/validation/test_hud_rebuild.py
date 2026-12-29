@@ -196,7 +196,7 @@ finally{$lease.ReleaseMutex();$lease.Dispose()}
             # reaching CIM/process operations, not merely after HUD has stopped.
             startup = self.repo / 'tools/startup'; startup.mkdir()
             power = self.repo / 'tools/power-policy'
-            shutil.copyfile(ROOT / 'tools/startup/ToolboxProcess.ps1', startup / 'ToolboxProcess.ps1')
+            shutil.copyfile(ROOT / 'tools/startup/AxionBoxProcess.ps1', startup / 'AxionBoxProcess.ps1')
             shutil.copyfile(ROOT / 'tools/power-policy/PowerPolicy.Identity.ps1', power / 'PowerPolicy.Identity.ps1')
             scripts = self.repo / 'tools/raycast-scripts'; (scripts / '_lib').mkdir(parents=True)
             (self.repo / 'ahk').mkdir(); (self.repo / 'ahk/main.ahk').write_text('fixture; never executed')
@@ -236,18 +236,18 @@ if($env:PSMODULEPATH -ne 'INCOMPATIBLE_FIXTURE_MODULE_PATH'){throw 'parent envir
         scripts = self.repo / 'tools/raycast-scripts'; (scripts / '_lib').mkdir(parents=True)
         startup = self.repo / 'tools/startup'; startup.mkdir()
         (scripts / '_lib/settings.ps1').write_text('function Test-ToolboxRaycastCommandEnabled {return $true}')
-        (scripts / '_lib/notify.ps1').write_text("function Show-SystemToast {param($Title,$Message) [IO.File]::WriteAllText((Join-Path $env:LAT3NCY_HUD_FIXTURE 'notified'),'yes')}\nfunction Show-ToolboxFailureToast {param($Title,$Message) Show-SystemToast $Title $Message}\nfunction Show-ToolboxSuccessToast {param($Title,$Message) Show-SystemToast $Title $Message}")
+        (scripts / '_lib/notify.ps1').write_text("function Show-SystemToast {param($Title,$Message) [IO.File]::WriteAllText((Join-Path $env:AXIONBOX_HUD_FIXTURE 'notified'),'yes')}\nfunction Show-ToolboxFailureToast {param($Title,$Message) Show-SystemToast $Title $Message}\nfunction Show-ToolboxSuccessToast {param($Title,$Message) Show-SystemToast $Title $Message}")
         (startup / 'Deployment.Runtime.ps1').write_text(r'''function Invoke-ToolboxReleaseProcess {
  param($Exe,[string[]]$Arguments,$TimeoutMs)
  if($Exe -ine (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -or $TimeoutMs -ne 600000){throw 'wrong worker'}
  if(($Arguments[0..3] -join ',') -ne '-NoProfile,-ExecutionPolicy,Bypass,-File' -or
-  $Arguments.Count -ne 5 -or $Arguments[4] -ine (Join-Path $env:LAT3NCY_HUD_FIXTURE 'tools\startup\Rebuild-ToolboxHud.ps1')){throw 'wrong rebuild arguments'}
- [IO.File]::WriteAllText((Join-Path $env:LAT3NCY_HUD_FIXTURE 'called'),'yes')
+  $Arguments.Count -ne 5 -or $Arguments[4] -ine (Join-Path $env:AXIONBOX_HUD_FIXTURE 'tools\startup\Rebuild-AxionBoxHud.ps1')){throw 'wrong rebuild arguments'}
+ [IO.File]::WriteAllText((Join-Path $env:AXIONBOX_HUD_FIXTURE 'called'),'yes')
 }
 ''', encoding='ascii')
         entry = scripts / 'reload-ime-hud.ps1'
         shutil.copyfile(ROOT / 'tools/raycast-scripts/reload-ime-hud.ps1', entry)
-        env = dict(self.env, LAT3NCY_HUD_FIXTURE=str(self.repo))
+        env = dict(self.env, AXIONBOX_HUD_FIXTURE=str(self.repo))
         run = subprocess.run([HOST, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(entry)],
                              capture_output=True, env=env, timeout=10)
         self.assertEqual(0, run.returncode, run.stdout + run.stderr)

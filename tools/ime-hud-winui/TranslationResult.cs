@@ -1,4 +1,4 @@
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>
 /// 译文结果策略。和原文来源分开，可替换。

@@ -10,10 +10,10 @@ $ErrorActionPreference = 'Stop'
 # Task 1 test entry point. Each invocation owns a unique result file and waits for
 # the real AHK v2 engine so concurrent runs and parse failures cannot reuse PASS.
 $resultFile = Join-Path ([System.IO.Path]::GetTempPath()) (
-  'lat3ncy-toolbox-test-{0}.txt' -f [guid]::NewGuid().ToString('N')
+  'axionbox-test-{0}.txt' -f [guid]::NewGuid().ToString('N')
 )
 $vsCodeTestRoot = Join-Path ([System.IO.Path]::GetTempPath()) (
-  'lat3ncy-copy-path-folder-{0}' -f [guid]::NewGuid().ToString('N')
+  'axionbox-copy-path-folder-{0}' -f [guid]::NewGuid().ToString('N')
 )
 $testScript = Join-Path $PSScriptRoot 'run-tests.ahk'
 
@@ -165,7 +165,7 @@ function Test-FeatureLoadsIndependently
   )
 
   $stubPath = Join-Path ([System.IO.Path]::GetTempPath()) (
-    'lat3ncy-toolbox-feature-{0}.ahk' -f [guid]::NewGuid().ToString('N')
+    'axionbox-feature-{0}.ahk' -f [guid]::NewGuid().ToString('N')
   )
   # 生产入口统一加载 python helper。独立加载也始终注入：
   # 朗读/翻译依赖 ToolboxPython，漏注入会弹 AHK 错误框并把 runner 卡死。
@@ -262,7 +262,7 @@ try
     (Join-Path $notifyRoot 'run-nowindow.ahk'),
     (Join-Path $notifyRoot 'ime-hud.ahk'),
     (Join-Path $notifyRoot 'translation-panel.ahk'),
-    (Join-Path $notifyRoot 'toolbox-instance.ahk'),
+    (Join-Path $notifyRoot 'axionbox-instance.ahk'),
     (Join-Path (Split-Path $notifyRoot -Parent) 'python.ahk')
   )
   foreach ($featurePath in $independentFeatures)
@@ -277,14 +277,14 @@ try
 
   # Cross-language check: AHK and PowerShell must produce the same per-repo
   # instance marker name, otherwise the watchdog can never see a live toolbox.
-  . (Join-Path $startupRoot 'ToolboxProcess.ps1')
+  . (Join-Path $startupRoot 'AxionBoxProcess.ps1')
   $mainScriptForMarker = Join-Path $repoRoot 'ahk\main.ahk'
   $expectedMarkerName = Get-ToolboxInstanceName -MainScript $mainScriptForMarker
   $markerStubPath = Join-Path ([System.IO.Path]::GetTempPath()) (
-    'lat3ncy-toolbox-marker-{0}.ahk' -f [guid]::NewGuid().ToString('N')
+    'axionbox-marker-{0}.ahk' -f [guid]::NewGuid().ToString('N')
   )
   $markerNameFile = Join-Path ([System.IO.Path]::GetTempPath()) (
-    'lat3ncy-toolbox-marker-{0}.txt' -f [guid]::NewGuid().ToString('N')
+    'axionbox-marker-{0}.txt' -f [guid]::NewGuid().ToString('N')
   )
   try
   {
@@ -293,7 +293,7 @@ try
 #SingleInstance Off
 #NoTrayIcon
 OnError (*) => ExitApp(1)
-#Include "$repoRoot\shared\notify\toolbox-instance.ahk"
+#Include "$repoRoot\shared\notify\axionbox-instance.ahk"
 FileAppend ToolboxInstance.MutexName("$repoRoot"), "$markerNameFile", "UTF-8"
 ExitApp 0
 "@
@@ -495,7 +495,7 @@ ExitApp 0
   ) -Label 'tts behavior tests'
 
   # Isolated behavior tests for the watchdog matcher (no real task, no CIM query).
-  $startupTests = Join-Path (Join-Path $startupRoot 'tests') 'ToolboxProcess.Tests.ps1'
+  $startupTests = Join-Path (Join-Path $startupRoot 'tests') 'AxionBoxProcess.Tests.ps1'
   Invoke-CheckedProcess -FilePath 'powershell.exe' -Arguments @(
     '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $startupTests, '-AutoHotkeyPath', $autoHotkey
   ) -Label 'startup process isolation tests'

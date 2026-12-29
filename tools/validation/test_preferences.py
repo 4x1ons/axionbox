@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import toolbox_preferences as prefs
+import axionbox_preferences as prefs
 
 
 class PreferencesTests(unittest.TestCase):
@@ -218,7 +218,7 @@ class PreferencesTests(unittest.TestCase):
         self.assertEqual([], list(prefs.preference_path().parent.glob('*.tmp')))
 
     def test_real_cli_defaults_and_reset_use_isolated_repository(self):
-        helper = self.repo / 'tools/toolbox_preferences.py'
+        helper = self.repo / 'tools/axionbox_preferences.py'
         shutil.copyfile(prefs.__file__, helper)
         current = prefs.save({'tts': {'rate': '+20%'}}, prefs.snapshot()['revision'])
         before = prefs.preference_path().read_bytes()
@@ -255,7 +255,7 @@ class PreferencesTests(unittest.TestCase):
         revision = prefs.snapshot()["revision"]
         code = '''import sys,json
 from pathlib import Path
-sys.path.insert(0,sys.argv[1]);import toolbox_preferences as p
+sys.path.insert(0,sys.argv[1]);import axionbox_preferences as p
 p.REPO=Path(sys.argv[2])
 try:
  p.save({'translate':{'target_language':sys.argv[3]}},sys.argv[4]);print('ok')
@@ -274,7 +274,7 @@ except p.PreferenceError as e: print(str(e))
         preview = prefs.snapshot(proposed={})
         code = '''import sys
 from pathlib import Path
-sys.path.insert(0,sys.argv[1]);import toolbox_preferences as p
+sys.path.insert(0,sys.argv[1]);import axionbox_preferences as p
 p.REPO=Path(sys.argv[2])
 try:
  if sys.argv[3]=='reset':p.save({},sys.argv[4],reset=True,expected_base_revision=sys.argv[5])
@@ -302,7 +302,7 @@ except p.PreferenceError as e:print(str(e))
         attempted = self.root / 'attempted.txt'
         code = '''import sys
 from pathlib import Path
-sys.path.insert(0,sys.argv[1]);import toolbox_preferences as p;import msvcrt
+sys.path.insert(0,sys.argv[1]);import axionbox_preferences as p;import msvcrt
 p.REPO=Path(sys.argv[2]);native=msvcrt.locking
 def observe(fd,mode,count):
  if mode==msvcrt.LK_NBLCK:Path(sys.argv[3]).write_text('attempted')
@@ -329,7 +329,7 @@ p.save({'translate':{'target_language':'en'}},p.snapshot()['revision']);print('o
 
     def test_real_translation_and_speech_load_the_same_overlay_in_isolated_repo(self):
         source_tools = Path(prefs.__file__).parent
-        for filename in ('toolbox_preferences.py', 'toolbox_controls.py'):
+        for filename in ('axionbox_preferences.py', 'axionbox_controls.py'):
             shutil.copyfile(source_tools / filename, self.repo / 'tools' / filename)
         for filename in ('translate.py', 'auth_cooldown.py', 'long_translation.py', 'engine_trace.py'):
             shutil.copyfile(source_tools / 'translate' / filename, self.repo / 'tools/translate' / filename)

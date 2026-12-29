@@ -29,7 +29,7 @@ try {
     if($task){
         $task=Get-RgbOwnedTask -RgbRoot $root
         if($task -and [string]$task.State -eq 'Running'){
-            Stop-ScheduledTask -TaskName 'RGB-Ambient' -TaskPath '\' -ErrorAction Stop
+            Stop-ScheduledTask -TaskName 'AxionBox-RgbAmbient' -TaskPath '\' -ErrorAction Stop
         }
     }
     $snapshot=Get-RgbProcessSnapshot -RgbRoot $root

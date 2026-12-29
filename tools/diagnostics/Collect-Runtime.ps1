@@ -70,12 +70,12 @@ try {
     elseif(-not $caret.Count -and -not @($processes | Where-Object {$_.Name -eq 'powershell.exe' -and -not $_.CommandLine}).Count){$caretStatus='not-running'}
     $result.residents.caret=@{status=$caretStatus;pids=@($caret | ForEach-Object {[int]$_.ProcessId})}
     if($ResidentsOnly){
-    $nativeBg=Join-Path $Repo 'out\toolbox-bg.exe'
+    $nativeBg=Join-Path $Repo 'out\axionbox-bg.exe'
     $ambient=@($processes | Where-Object {
-        ($_.Name -ieq 'toolbox-bg.exe' -and $_.ExecutablePath -ieq $nativeBg -and $_.CommandLine -match '(?:^|\s)rgb-ambient(?:\s|$)') -or
+        ($_.Name -ieq 'axionbox-bg.exe' -and $_.ExecutablePath -ieq $nativeBg -and $_.CommandLine -match '(?:^|\s)rgb-ambient(?:\s|$)') -or
         ($_.Name -match '^pythonw?\.exe$' -and (Test-ToolboxScriptCommandLine $_.CommandLine (Join-Path $Repo 'tools\rgb\ambient.py')))
     })
-    $rgbStatus=if($ambient.Count -eq 1){'running'}elseif($ambient.Count -gt 1){'ambiguous'}elseif(@($processes | Where-Object {($_.Name -ieq 'toolbox-bg.exe' -or $_.Name -match '^pythonw?\.exe$') -and -not $_.CommandLine}).Count){'query-failed'}else{'not-running'}
+    $rgbStatus=if($ambient.Count -eq 1){'running'}elseif($ambient.Count -gt 1){'ambiguous'}elseif(@($processes | Where-Object {($_.Name -ieq 'axionbox-bg.exe' -or $_.Name -match '^pythonw?\.exe$') -and -not $_.CommandLine}).Count){'query-failed'}else{'not-running'}
     $result.residents.rgb=@{status=$rgbStatus;pids=@($ambient | ForEach-Object {[int]$_.ProcessId});evidence='process-only'}
     }
 } catch {
@@ -93,7 +93,7 @@ try {
 # An injected process list disables the helper's default heartbeat. Supply it
 # explicitly so inaccessible elevated command lines cannot hide a healthy beat.
 $heartbeat={
-    $path=Join-Path $env:LOCALAPPDATA 'lat3ncy-toolbox\power-policy-status.json'
+    $path=Join-Path $env:LOCALAPPDATA 'axionbox\power-policy-status.json'
     if(Test-Path -LiteralPath $path -PathType Leaf){Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json}
 }
 try {

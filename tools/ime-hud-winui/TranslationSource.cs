@@ -1,4 +1,4 @@
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>
 /// 翻译原文来源。策略可替换，和定位层分开。

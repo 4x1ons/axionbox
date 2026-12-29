@@ -8,7 +8,7 @@ using Windows.Graphics;
 using Windows.UI.ViewManagement;
 using WinRT.Interop;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>
 /// 原生 HWND 宿主。32×32 DIP 方芯片，跟 caret，点穿，不抢焦点。
@@ -43,13 +43,13 @@ internal sealed class HudHost : IDisposable
     readonly HashSet<long> _islandSiteLogged = [];
 
     TranslationPanelHost? _panel;
-    ToolboxSettingsWindow? _settings;
-    ToolboxTray? _tray;
+    AxionBoxSettingsWindow? _settings;
+    AxionBoxTray? _tray;
     CaretTrackerService? _caretTracker;
     ThemeHostedService? _themeHosted;
     SceneAutoSwitchService? _sceneAutoSwitch;
-    Lat3ncyToolbox.Core.Input.FindMouseService? _findMouse;
-    Lat3ncyToolbox.Core.Ops.ToolboxRpcServer? _rpcServer;
+    AxionBox.Core.Input.FindMouseService? _findMouse;
+    AxionBox.Core.Ops.AxionBoxRpcServer? _rpcServer;
     IslandSystemBackdrop? _islandBackdrop;
     Storyboard? _showStoryboard;
     Storyboard? _hideStoryboard;
@@ -96,7 +96,7 @@ internal sealed class HudHost : IDisposable
         if (_hwnd == IntPtr.Zero)
             throw new InvalidOperationException("CreateWindowExW 失败: " + Marshal.GetLastWin32Error());
         HudLog.Line("create-hwnd=" + _hwnd.ToInt64());
-        // Allow Medium-IL callers (Raycast toolbox-settings.ps1 / non-elevated AHK) to deliver WM_COPYDATA
+        // Allow Medium-IL callers (Raycast axionbox-settings.ps1 / non-elevated AHK) to deliver WM_COPYDATA
         // even if the resident HUD was launched from an elevated terminal.
         bool uipiAllowed = Native.ChangeWindowMessageFilterEx(_hwnd, Native.WM_COPYDATA, Native.MSGFLT_ALLOW, IntPtr.Zero);
         HudLog.Line("uipi-copydata-allow=" + uipiAllowed);
@@ -140,26 +140,26 @@ internal sealed class HudHost : IDisposable
         _content.Root.Loaded += OnContentLoadedForBackdrop;
         if (enableTray)
         {
-            try { _tray = new ToolboxTray(_hwnd, ShowSettings, _dispatcher); }
+            try { _tray = new AxionBoxTray(_hwnd, ShowSettings, _dispatcher); }
             catch (Exception error) { HudLog.Line("toolbox-tray=init-failed kind=" + error.GetType().Name); }
             try { _caretTracker = new CaretTrackerService(); }
             catch (Exception error) { HudLog.Line("caret-tracker=init-failed kind=" + error.GetType().Name); }
             try { _themeHosted = new ThemeHostedService(_hwnd); }
             catch (Exception error) { HudLog.Line("theme-hosted=init-failed kind=" + error.GetType().Name); }
-            string? repo = Lat3ncyToolbox.Core.Config.RepoLocator.FindRepositoryRoot();
+            string? repo = AxionBox.Core.Config.RepoLocator.FindRepositoryRoot();
             if (repo != null)
             {
                 try { _sceneAutoSwitch = new SceneAutoSwitchService(repo); }
                 catch (Exception error) { HudLog.Line("scene-auto=init-failed kind=" + error.GetType().Name); }
                 try
                 {
-                    _findMouse = new Lat3ncyToolbox.Core.Input.FindMouseService(repo, hostedInHud: true);
+                    _findMouse = new AxionBox.Core.Input.FindMouseService(repo, hostedInHud: true);
                     HudLog.Line("find-mouse-hosted active=" + _findMouse.IsActive);
                 }
                 catch (Exception error) { HudLog.Line("find-mouse=init-failed kind=" + error.GetType().Name); }
                 try
                 {
-                    _rpcServer = new Lat3ncyToolbox.Core.Ops.ToolboxRpcServer(
+                    _rpcServer = new AxionBox.Core.Ops.AxionBoxRpcServer(
                         repo,
                         onThemeReload: _ => _themeHosted != null ? _themeHosted.ReloadScheduleNowAsync() : Task.FromResult(false));
                 }
@@ -339,7 +339,7 @@ internal sealed class HudHost : IDisposable
         if (_closing) return;
         if (_settings == null)
         {
-            _settings = new ToolboxSettingsWindow(() => { if (_tray != null) _ = _tray.RefreshPreferencesAsync(force: true); });
+            _settings = new AxionBoxSettingsWindow(() => { if (_tray != null) _ = _tray.RefreshPreferencesAsync(force: true); });
             _settings.Closed += (_, _) =>
             {
                 _settings = null;

@@ -7,7 +7,7 @@ global ToolboxStarting := true
 
 IsToolboxDebugMode() {
     try {
-        if (EnvGet("LAT3NCY_DEBUG") = "1")
+        if (EnvGet("AXIONBOX_DEBUG") = "1")
             return true
     } catch {
     }
@@ -18,12 +18,12 @@ IsToolboxDebugMode() {
     return false
 }
 
-; 启动/退出都写 %LOCALAPPDATA%\lat3ncy-toolbox\startup.log。
+; 启动/退出都写 %LOCALAPPDATA%\axionbox\startup.log。
 ; 登录自启失败（热键冲突、依赖缺失、引擎路径失效）过去没有任何痕迹，只能靠猜；
-; 与之配套的是 tools/startup/Start-Toolbox.ps1（负责重试、校验存活与失败 Toast）。
+; 与之配套的是 tools/startup/Start-AxionBox.ps1（负责重试、校验存活与失败 Toast）。
 WriteStartupLog(message) {
     try {
-        logDir := EnvGet("LOCALAPPDATA") "\lat3ncy-toolbox"
+        logDir := EnvGet("LOCALAPPDATA") "\axionbox"
         DirCreate logDir
         FileAppend("[" FormatTime(, "yyyy-MM-dd HH:mm:ss") "] " message "`n", logDir "\startup.log", "UTF-8")
     } catch {
@@ -41,7 +41,7 @@ LogToolboxExit(exitReason, exitCode) {
         timeStr := FormatTime(, "yyyy-MM-dd HH:mm:ss")
         FileAppend(
             "[" timeStr "] main.ahk EXITING! Reason: " exitReason " Code: " exitCode "`n",
-            A_Temp "\lat3ncy-toolbox-notify.log",
+            A_Temp "\axionbox-notify.log",
             "UTF-8"
         )
     }
@@ -89,7 +89,7 @@ IsToolboxTestMode() {
 #Include ..\shared\notify\renderer.ahk
 #Include ..\shared\notify\notify.ahk
 
-; WinUI 翻译面板客户端。CapsLock 状态芯片也打 Lat3ncyImeHudWinUi。
+; WinUI 翻译面板客户端。CapsLock 状态芯片也打 AxionBoxImeHud。
 #Include ..\shared\notify\translation-panel.ahk
 
 ; ImeHud 客户端。anchor.ahk 由 renderer.ahk / ime-hud.ahk include-once 加载，这里不要再引一次。
@@ -97,7 +97,7 @@ IsToolboxTestMode() {
 #Include ..\shared\notify\ime-hud.ahk
 
 ; 本仓库实例标记：看护用它确认运行中的 main.ahk 属于当前 checkout。
-#Include ..\shared\notify\toolbox-instance.ahk
+#Include ..\shared\notify\axionbox-instance.ahk
 
 ; 本机 pythonw 解析：朗读 / 翻译共用，由入口统一加载，避免两个 feature 各自 include
 #Include ..\shared\python.ahk
@@ -169,8 +169,8 @@ IsToolboxTestMode() {
 
 ; 统一路由层必须在全部 feature 之后加载。
 #Include features\text-workflow.ahk
-#Include ..\shared\toolbox-controls.ahk
-#Include ..\shared\toolbox-reload.ahk
+#Include ..\shared\axionbox-controls.ahk
+#Include ..\shared\axionbox-reload.ahk
 #Include hotkey-router.ahk
 
 ; 启动时清掉丢失引用的自定义 HUD，避免旧弹窗一直钉在桌面上。

@@ -3,12 +3,12 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 
-namespace Lat3ncyToolbox.PowerPolicyHost;
+namespace AxionBox.PowerPolicyHost;
 
 /// <summary>
 /// Self-contained infrastructure helpers for PowerPolicyHost so the elevated daemon
-/// does not depend on `Toolbox.Core.dll`. Unrelated edits to translation, UI, scenes,
-/// or RDP never alter the staged `%ProgramFiles%\Lat3ncyToolbox\PowerPolicy\` artifacts.
+/// does not depend on `AxionBox.Core.dll`. Unrelated edits to translation, UI, scenes,
+/// or RDP never alter the staged `%ProgramFiles%\AxionBox\PowerPolicy\` artifacts.
 /// </summary>
 internal static class PowerPolicyInfra
 {
@@ -42,7 +42,7 @@ internal static class PowerPolicyInfra
         string? local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
         if (string.IsNullOrWhiteSpace(local))
             local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return Path.Combine(local, "lat3ncy-toolbox");
+        return Path.Combine(local, "axionbox");
     }
 
     public static string ReadTextBounded(string path, int maxBytes = DefaultMaxBytes)
@@ -121,7 +121,7 @@ internal static class PowerPolicyInfra
 
     public static bool IsPowerModuleEnabled(string repoRoot, bool defaultWhenMissing = true)
     {
-        string path = Path.Combine(CanonicalizePath(repoRoot), ".toolbox-controls.json");
+        string path = Path.Combine(CanonicalizePath(repoRoot), ".axionbox-controls.json");
         if (!File.Exists(path)) return defaultWhenMissing;
         try
         {

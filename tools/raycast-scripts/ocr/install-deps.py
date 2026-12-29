@@ -3,7 +3,7 @@
 # @raycast.title Install OCR Dependencies
 # @raycast.mode compact
 # @raycast.platform windows
-# @raycast.packageName Lat3ncy Toolbox
+# @raycast.packageName AxionBox
 # @raycast.description Install OCR dependencies (Pillow + RapidOCR), skip if already installed
 # @raycast.icon 📦
 

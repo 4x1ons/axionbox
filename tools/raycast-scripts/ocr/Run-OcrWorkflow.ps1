@@ -9,7 +9,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'OcrHost.ps1')
-. (Join-Path $PSScriptRoot '..\..\ToolboxControls.ps1')
+. (Join-Path $PSScriptRoot '..\..\AxionBoxControls.ps1')
 
 function Write-OcrWorkflowResult {
     param([string]$Path, [string]$Id, [string]$Status, [string]$Text = '', [string]$Kind = 'none')
@@ -47,7 +47,7 @@ if (Test-Path -LiteralPath $cfgPath -PathType Leaf) {
     }
 }
 
-$cliExe = if ($CliPath) { $CliPath } else { Join-Path $repoRoot 'out\toolbox-cli.exe' }
+$cliExe = if ($CliPath) { $CliPath } else { Join-Path $repoRoot 'out\axionbox-cli.exe' }
 if ($ocrMode -in @('winrt', 'auto') -and (Test-Path -LiteralPath $cliExe -PathType Leaf)) {
     $targetImage = ''
     $ownsTemp = $false
@@ -69,7 +69,7 @@ public static class OcrWorkflowClipSeq {
 }
 "@
             }
-            $tmpPng = Join-Path ([IO.Path]::GetTempPath()) ("lat3ncy-ocr-wf-{0}.png" -f [guid]::NewGuid().ToString('N'))
+            $tmpPng = Join-Path ([IO.Path]::GetTempPath()) ("axionbox-ocr-wf-{0}.png" -f [guid]::NewGuid().ToString('N'))
             $baseline = $BaselineSequence
             $deadline = [DateTime]::UtcNow.AddSeconds(30)
             while ([DateTime]::UtcNow -lt $deadline) {

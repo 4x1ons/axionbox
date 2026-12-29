@@ -5,7 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Input;
 
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 [Microsoft.UI.Xaml.Data.Bindable]
 internal sealed record SettingsSearchItem(string Id, string Page, string PageLabel, string Kind, string Target, string Label, string Keywords)

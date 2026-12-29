@@ -17,7 +17,7 @@ foreach($file in $scripts){
 }
 [Console]::Out.WriteLine("PASS: Windows PowerShell AST/BOM ($($scripts.Count) files)")
 foreach($relative in @(
-    'tools\startup\tests\ToolboxProcess.Tests.ps1',
+    'tools\startup\tests\AxionBoxProcess.Tests.ps1',
     'tools\startup\tests\PowerPolicyHeartbeat.Tests.ps1',
     'tools\startup\tests\Deployment.Tests.ps1',
     'tools\startup\tests\DeploymentLease.Tests.ps1',

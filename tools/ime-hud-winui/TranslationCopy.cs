@@ -1,4 +1,4 @@
-namespace Lat3ncyToolbox.ImeHudWinUi;
+namespace AxionBox.ImeHudWinUi;
 
 /// <summary>
 /// 翻译面板剪贴板写出策略。和原文 / 译文分开，可替换。
@@ -42,7 +42,7 @@ internal static class TranslationCopy
             Target.Source => From(source.Ok, source.Text, Target.Source),
             Target.Result => From(result.Ok, result.Text, Target.Result),
             Target.Both => From(source.Ok && result.Ok,
-                source.Ok && result.Ok ? Lat3ncyToolbox.Core.Translate.TranslationHistoryService.FormatBilingualPlain(source.Text, result.Text) : "",
+                source.Ok && result.Ok ? AxionBox.Core.Translate.TranslationHistoryService.FormatBilingualPlain(source.Text, result.Text) : "",
                 Target.Both),
             _ => Fail(Target.None, "unspecified")
         };

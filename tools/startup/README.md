@@ -1,8 +1,8 @@
 # 启动、看护与部署
 
-推荐使用根目录统一脚本 `.\scripts\Build-Toolbox.ps1 -IncludeWinUi` 与 `.\scripts\Install-Toolbox.ps1`（需管理员终端）注册 `Lat3ncyToolbox-Watchdog`（以普通权限运行无窗 `out\toolbox-bg.exe watchdog`，不依赖 VBS）并清理旧版 5 个 `Theme-*` 计划任务；追加 `-InstallElevatedPowerPolicy` 可将高权 `PowerPolicyHost.exe` 隔离部署到 `%ProgramFiles%\Lat3ncyToolbox\PowerPolicy\`（只读 ACL）。
+推荐使用根目录统一脚本 `.\scripts\Build-AxionBox.ps1 -IncludeWinUi` 与 `.\scripts\Install-AxionBox.ps1`（需管理员终端）注册 `AxionBox-Watchdog`（以普通权限运行无窗 `out\axionbox-bg.exe watchdog`，不依赖 VBS）并清理旧版 5 个 `Theme-*` 计划任务；追加 `-InstallElevatedPowerPolicy` 可将高权 `PowerPolicyHost.exe` 隔离部署到 `%ProgramFiles%\AxionBox\PowerPolicy\`（只读 ACL）。
 
-`Start-Toolbox.ps1` 解析 AHK v2 引擎并启动本仓库的 `ahk/main.ahk`。`Ensure-ToolboxRunning.ps1` 是兼容旧链路的登录及每 5 分钟看门狗：只在确认缺失时拉起，不杀健康进程。
+`Start-AxionBox.ps1` 解析 AHK v2 引擎并启动本仓库的 `ahk/main.ahk`。`Ensure-AxionBoxRunning.ps1` 是兼容旧链路的登录及每 5 分钟看门狗：只在确认缺失时拉起，不杀健康进程。
 
 ## PowerPolicy 身份
 
@@ -31,12 +31,12 @@
 # 全套本机离线回归及 WinUI 源码构建
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File ahk/tests/run-tests.ps1 -BuildImeHud
 # 预览差异；执行部署；同版本不重复重启
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Deploy-Toolbox.ps1 -PlanOnly
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Deploy-Toolbox.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Deploy-AxionBox.ps1 -PlanOnly
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Deploy-AxionBox.ps1
 # 仅需重载 AHK 源码时
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Deploy-Toolbox.ps1 -ForceReload
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Deploy-AxionBox.ps1 -ForceReload
 # 使用某次发布输出的绝对 Release 路径回滚
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Deploy-Toolbox.ps1 -RollbackRelease 'C:\path\to\repo\.tmp\releases\release-id'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Deploy-AxionBox.ps1 -RollbackRelease 'C:\path\to\repo\.tmp\releases\release-id'
 ```
 
 部署范围为 `tools/ime-hud-winui/test-out` 到 `out` 的产物差异，排除日志；不发布个人配置、Python 环境或其他二进制。源码戳与当前 C#/XAML 工程匹配、候选 self-test 通过才可继续。请先运行完整回归；源码戳不等于完整测试通过证明。
@@ -55,16 +55,16 @@ Raycast 的 Reload IME HUD 现在调用统一入口；普通 Restart AutoHotkey 
 
 ```powershell
 # 真正构建并运行合成 self-test，仅预览，不停止或替换当前实例
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Rebuild-ToolboxHud.ps1 -PlanOnly
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Rebuild-AxionBoxHud.ps1 -PlanOnly
 # 构建、验证、备份、统一部署 HUD + anchor，重启并检查运行链路
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Rebuild-ToolboxHud.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/startup/Rebuild-AxionBoxHud.ps1
 ```
 
 构建进入全新的 `.tmp/hud-rebuilds/<guid>/`，只选择 anchor 助手，不编译或发布音频助手。WinUI 输出也直接进入该候选目录，绝不向生产 `out` 执行 publish。构建前后核对源码指纹，记录每个候选产物的 SHA-256；self-test 产生的日志不会发布。Windows PowerShell 子进程使用自己的系统模块目录，避免继承 PowerShell 7 的不兼容模块路径。
 
 完整候选验证后，复用 `Deployment.Core.ps1` 的备份、逐文件替换与失败恢复事务。候选在停止前和停止后再次校验；生产产物也需读回哈希并通过 self-test。AHK 进程持有创建身份已核对的句柄，HUD 退出消息只发给已验证的窗口所属 PID，最终确认实例标记、HUD PING 和光标助手归属。
 
-复合发布的手动入口为 `Restore-ToolboxHudRelease.ps1`：无参数列出 `hud-*` 备份批次，`-Preview <release>` 查看逐文件恢复动作与冲突，`-RollbackRelease <release>` 恢复所选批次。列表会标注损坏或不兼容的备份；预览不改动任何文件。存在后来写入时拒绝回滚并保留现场，实际回滚先备份当前字节，失败可恢复；它不会回退工作区源码或个人配置。
+复合发布的手动入口为 `Restore-AxionBoxHudRelease.ps1`：无参数列出 `hud-*` 备份批次，`-Preview <release>` 查看逐文件恢复动作与冲突，`-RollbackRelease <release>` 恢复所选批次。列表会标注损坏或不兼容的备份；预览不改动任何文件。存在后来写入时拒绝回滚并保留现场，实际回滚先备份当前字节，失败可恢复；它不会回退工作区源码或个人配置。
 
 发布范围严格限定 `shared/notify/anchor-locator.exe` 与 `tools/ime-hud-winui/out/` 内的产物。备份位于 `.tmp/releases/hud-<guid>/`，其 manifest 的路径相对仓库根；与旧的单独 HUD 发布备份范围不同，不能交给旧入口的 `-RollbackRelease`。替换或运行检查失败时，自动恢复本次写入且未被后续写入改变的文件并重启原运行链路；冲突时保留较新文件和备份，报告错误，需审阅现场。构建目录与备份均保留作证据，不自动清除。恢复产物不会回退工作区源码或个人配置。
 
