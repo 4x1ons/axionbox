@@ -142,9 +142,28 @@ public static partial class WindowsNativeTtsService
         return bytes;
     }
 
+    public static string ResolveEffectiveEngine(string configuredEngine, string? voiceName, IReadOnlyList<TtsVoiceInfo> localVoices)
+    {
+        string eng = (configuredEngine ?? "auto").Trim().ToLowerInvariant();
+        if (eng is "winrt" or "edge" or "sherpa")
+            return eng;
+        if (localVoices.Count == 0)
+            return "edge";
+        if (string.IsNullOrWhiteSpace(voiceName))
+            return "winrt";
+        string needle = voiceName.Trim();
+        bool matched = localVoices.Any(v =>
+            v.DisplayName.Equals(needle, StringComparison.OrdinalIgnoreCase)
+            || v.Id.Equals(needle, StringComparison.OrdinalIgnoreCase)
+            || v.DisplayName.Contains(needle, StringComparison.OrdinalIgnoreCase)
+            || v.Id.Contains(needle, StringComparison.OrdinalIgnoreCase));
+        return matched ? "winrt" : "edge";
+    }
+
     public static void StopPlayback()
     {
         try { PlaySoundW(IntPtr.Zero, IntPtr.Zero, 0); } catch { }
+        EdgeNeuralTtsClient.StopMp3Playback();
     }
 
     internal static void PlayWavSync(byte[] wavBytes)
@@ -245,19 +264,42 @@ public sealed class NativeTtsPlayer : IDisposable
         var segments = WindowsNativeTtsService.SegmentByLanguage(text);
         if (segments.Count == 0) return;
 
-        var (zhVoice, enVoice, rate, pitch, volume) = LoadTtsOptions(repoRoot);
+        var (enginePref, zhVoice, enVoice, rate, pitch, volume) = LoadTtsOptions(repoRoot);
+        var localVoices = WindowsNativeTtsService.ListVoices();
         foreach (var seg in segments)
         {
             ct.ThrowIfCancellationRequested();
             string? voice = seg.IsChinese ? zhVoice : enVoice;
-            byte[] wav = await WindowsNativeTtsService.SynthesizeWavAsync(seg.Text, voice, rate, pitch, volume, ct);
-            ct.ThrowIfCancellationRequested();
-            WindowsNativeTtsService.PlayWavSync(wav);
+            string effective = WindowsNativeTtsService.ResolveEffectiveEngine(enginePref, voice, localVoices);
+            if (effective == "edge")
+            {
+                string edgeVoice = !string.IsNullOrWhiteSpace(voice) && voice.Contains("Neural", StringComparison.OrdinalIgnoreCase)
+                    ? voice
+                    : (seg.IsChinese ? EdgeNeuralTtsClient.DefaultZhVoice : EdgeNeuralTtsClient.DefaultEnVoice);
+                byte[] mp3 = await EdgeNeuralTtsClient.SynthesizeMp3Async(seg.Text, edgeVoice, rate, pitch, volume, ct);
+                ct.ThrowIfCancellationRequested();
+                EdgeNeuralTtsClient.PlayMp3Sync(mp3, ct);
+                continue;
+            }
+            try
+            {
+                byte[] wav = await WindowsNativeTtsService.SynthesizeWavAsync(seg.Text, voice, rate, pitch, volume, ct);
+                ct.ThrowIfCancellationRequested();
+                WindowsNativeTtsService.PlayWavSync(wav);
+            }
+            catch when (!ct.IsCancellationRequested && enginePref.Equals("auto", StringComparison.OrdinalIgnoreCase))
+            {
+                string edgeVoice = seg.IsChinese ? EdgeNeuralTtsClient.DefaultZhVoice : EdgeNeuralTtsClient.DefaultEnVoice;
+                byte[] mp3 = await EdgeNeuralTtsClient.SynthesizeMp3Async(seg.Text, edgeVoice, rate, pitch, volume, ct);
+                ct.ThrowIfCancellationRequested();
+                EdgeNeuralTtsClient.PlayMp3Sync(mp3, ct);
+            }
         }
     }
 
-    private static (string? ZhVoice, string? EnVoice, string Rate, string Pitch, string Volume) LoadTtsOptions(string repoRoot)
+    private static (string Engine, string? ZhVoice, string? EnVoice, string Rate, string Pitch, string Volume) LoadTtsOptions(string repoRoot)
     {
+        string engine = "auto";
         string? zhVoice = null;
         string? enVoice = null;
         string rate = "+0%";
@@ -270,6 +312,7 @@ public sealed class NativeTtsPlayer : IDisposable
             if (File.Exists(cfgPath))
             {
                 var cfg = TomlDocumentStore.LoadFile(cfgPath);
+                engine = cfg.GetString("engine", "auto");
                 zhVoice = cfg.GetString("zh_voice", "");
                 enVoice = cfg.GetString("en_voice", "");
                 rate = cfg.GetString("rate", "+0%");
@@ -287,6 +330,8 @@ public sealed class NativeTtsPlayer : IDisposable
                 using var doc = JsonDocument.Parse(File.ReadAllText(prefPath, Encoding.UTF8));
                 if (doc.RootElement.TryGetProperty("tts", out var tts) && tts.ValueKind == JsonValueKind.Object)
                 {
+                    if (tts.TryGetProperty("engine", out var eng) && eng.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(eng.GetString()))
+                        engine = eng.GetString()!;
                     if (tts.TryGetProperty("zh_voice", out var zv) && zv.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(zv.GetString()))
                         zhVoice = zv.GetString();
                     if (tts.TryGetProperty("en_voice", out var ev) && ev.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(ev.GetString()))
@@ -302,7 +347,7 @@ public sealed class NativeTtsPlayer : IDisposable
         }
         catch { }
 
-        return (zhVoice, enVoice, rate, pitch, volume);
+        return (engine, zhVoice, enVoice, rate, pitch, volume);
     }
 
     public void Dispose()

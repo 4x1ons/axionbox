@@ -80,4 +80,71 @@ public sealed partial class AxionBoxCoreTests
             Assert.True(d2.RootElement.GetProperty("stopped").GetBoolean());
         }
     }
+
+    [Fact]
+    public void EdgeNeuralTtsClient_SecMsGecAndProtocolFramesAreWellFormed()
+    {
+        var t1 = new DateTimeOffset(2026, 12, 29, 8, 1, 0, TimeSpan.Zero);
+        var t2 = new DateTimeOffset(2026, 12, 29, 8, 4, 59, TimeSpan.Zero);
+        var t3 = new DateTimeOffset(2026, 12, 29, 8, 5, 0, TimeSpan.Zero);
+        string g1 = EdgeNeuralTtsClient.ComputeSecMsGec(t1);
+        string g2 = EdgeNeuralTtsClient.ComputeSecMsGec(t2);
+        string g3 = EdgeNeuralTtsClient.ComputeSecMsGec(t3);
+
+        Assert.Equal(64, g1.Length);
+        Assert.Equal(g1, g2); // same 5-minute bucket
+        Assert.NotEqual(g1, g3); // next 5-minute bucket
+
+        string cfg = EdgeNeuralTtsClient.BuildSpeechConfigFrame(t1);
+        Assert.Contains("Path:speech.config", cfg);
+        Assert.Contains("audio-24khz-48kbitrate-mono-mp3", cfg);
+
+        string ssml = EdgeNeuralTtsClient.BuildSsmlFrame("req1", "zh-CN-XiaoxiaoNeural", "A < B & C", "+10%", "+0Hz", "+0%", t1);
+        Assert.Contains("X-RequestId:req1", ssml);
+        Assert.Contains("Path:ssml", ssml);
+        Assert.Contains("A &lt; B &amp; C", ssml);
+        Assert.Contains("zh-CN-XiaoxiaoNeural", ssml);
+    }
+
+    [Fact]
+    public void EdgeNeuralTtsClient_ExtractAudioChunkHandlesValidAndMalformedFrames()
+    {
+        byte[] header = System.Text.Encoding.UTF8.GetBytes("X-RequestId:1\r\nContent-Type:audio/mpeg\r\nPath:audio\r\n");
+        byte[] audioPayload = [0xFF, 0xFB, 0x90, 0x64];
+        byte[] frame = new byte[2 + header.Length + audioPayload.Length];
+        frame[0] = (byte)(header.Length >> 8);
+        frame[1] = (byte)(header.Length & 0xFF);
+        header.CopyTo(frame, 2);
+        audioPayload.CopyTo(frame, 2 + header.Length);
+
+        var extracted = EdgeNeuralTtsClient.ExtractAudioChunk(frame);
+        Assert.Equal(audioPayload, extracted.ToArray());
+
+        // Non-audio header returns empty
+        byte[] otherHeader = System.Text.Encoding.UTF8.GetBytes("Path:audio.metadata\r\n");
+        byte[] otherFrame = new byte[2 + otherHeader.Length + 2];
+        otherFrame[1] = (byte)otherHeader.Length;
+        otherHeader.CopyTo(otherFrame, 2);
+        Assert.True(EdgeNeuralTtsClient.ExtractAudioChunk(otherFrame).IsEmpty);
+
+        // Truncated/malformed frames return empty
+        Assert.True(EdgeNeuralTtsClient.ExtractAudioChunk([]).IsEmpty);
+        Assert.True(EdgeNeuralTtsClient.ExtractAudioChunk([0x00]).IsEmpty);
+        Assert.True(EdgeNeuralTtsClient.ExtractAudioChunk([0x10, 0x00, 0x41]).IsEmpty);
+    }
+
+    [Fact]
+    public void WindowsNativeTtsService_ResolveEffectiveEngineHandlesWinrtEdgeAndAuto()
+    {
+        var voices = new List<TtsVoiceInfo>
+        {
+            new("id1", "Microsoft Yaoyao", "zh-CN", "Female")
+        };
+        Assert.Equal("winrt", WindowsNativeTtsService.ResolveEffectiveEngine("winrt", "zh-CN-XiaoxiaoNeural", voices));
+        Assert.Equal("edge", WindowsNativeTtsService.ResolveEffectiveEngine("edge", "Microsoft Yaoyao", voices));
+        Assert.Equal("winrt", WindowsNativeTtsService.ResolveEffectiveEngine("auto", "Microsoft Yaoyao", voices));
+        Assert.Equal("edge", WindowsNativeTtsService.ResolveEffectiveEngine("auto", "en-US-JennyNeural", voices));
+        Assert.Equal("edge", WindowsNativeTtsService.ResolveEffectiveEngine("auto", "Microsoft Yaoyao", []));
+        Assert.Equal("sherpa", WindowsNativeTtsService.ResolveEffectiveEngine("sherpa", "Microsoft Yaoyao", voices));
+    }
 }

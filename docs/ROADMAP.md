@@ -49,6 +49,7 @@
 - **架构瘦身与大文件拆分**：退役旧 `.NET Framework 4` `cursor-size.cs` / `cursor-size.exe`（FindMouse 统一为 HUD 内嵌 + `.NET 10` `CursorSizeHost.exe` Named Pipe 回退）；将 `TranslationEngine.cs`、`AxionBox.Cli/Program.cs`、`AxionBoxCoreTests.cs` 拆分为 `partial` 文件；新增 C#/Python 配置 Schema 一致性契约测试，防止双轨漂移。
 - **原生 WinRT TTS 与翻译面板增强**：新增零依赖 `WindowsNativeTtsService` / `NativeTtsPlayer`（语言分段、SSML、Instant `PlaySoundW` 打断），接入 `axionbox-cli tts <voices|speak|stop>` 与 RPC `tts-voices`/`tts-speak`/`tts-stop`；`TranslationEngine` 新增 `StreamFollowUpAsync` 多轮流式追问，`TranslationPanel` 新增按需展开的 AI 追问栏与「★ 收藏当前翻译」置顶展示。
 - **发布自动化与真机清单**：`Directory.Build.props` 统一版本号与产品元数据，新增 Tag 驱动 `.github/workflows/release-windows.yml` 发布工作流；补充 [真机验收与架构收口清单](HARDWARE-ACCEPTANCE.md)（含 RapidOCR v3 基准步骤与 `anchor-locator.exe` 退役标准）。
+- **Wave 3 / Wave 4 深化收口**：`Caps + S`（`winrt` 配置）直连 `axionbox-cli tts speak`（零 Python 冷启动），新增纯 C# `EdgeNeuralTtsClient` WebSocket 客户端实现 `winrt` + `edge` 双路原生 TTS；`TranslationPanel` 支持多轮追问上下文与自动钉住；新增纯 C# `SupportBundleService`（`axionbox-cli support-bundle` + 设置页一键导出脱敏 ZIP）、常规页「开机自动启动」开关与托盘「朗读：立即停止」；完成 `package-upgrade.ps1`、`TranslationPanelHost.cs`、`AxionBoxSettingsWindow.Cards.cs`、`HudHost.cs`、`Native.cs` 模块化拆分；放行 `docs/HARDWARE-ACCEPTANCE.md` 入库并修复 `Run-OcrWorkflow.ps1` `.cmd` 桩兼容（OCR 24/24 全绿）。
 
 ## 候选功能
 

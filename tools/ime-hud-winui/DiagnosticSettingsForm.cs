@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AxionBox.Core.Config;
 using AxionBox.Core.Ops;
+using AxionBox.Core.SystemInfra;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -14,6 +15,7 @@ internal sealed class DiagnosticSettingsForm
     readonly Button _refresh = new() { Content = "刷新状态", HorizontalAlignment = HorizontalAlignment.Left };
     readonly Button _doctor = new() { Content = "深度体检", HorizontalAlignment = HorizontalAlignment.Left };
     readonly Button _copyDoctor = new() { Content = "复制体检摘要", IsEnabled = false, HorizontalAlignment = HorizontalAlignment.Left };
+    readonly Button _exportBundle = new() { Content = "导出脱敏诊断包", HorizontalAlignment = HorizontalAlignment.Left };
     readonly TextBlock _summary = SettingsUi.Hint("按「刷新状态」检查后台进程，按「深度体检」校验二进制、常驻进程（含 RGB）、RPC、PowerPolicy 主体与同步、Python 3.14、TOML 及 DPAPI 保险库。不读取或导出任何密钥与正文。");
     readonly StackPanel _rows = new() { Spacing = 4 };
     readonly StackPanel _doctorRows = new() { Spacing = 4 };
@@ -26,14 +28,17 @@ internal sealed class DiagnosticSettingsForm
         buttons.Children.Add(_refresh);
         buttons.Children.Add(_doctor);
         buttons.Children.Add(_copyDoctor);
+        buttons.Children.Add(_exportBundle);
         var content = new StackPanel { Spacing = 12 }; content.Children.Add(_summary); content.Children.Add(buttons); content.Children.Add(_rows); content.Children.Add(_doctorRows);
         Root = new Expander { Header = "运行状态与版本", Content = content, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 8, 0, 0) };
         AutomationProperties.SetName(_refresh, "刷新工具箱运行状态");
         AutomationProperties.SetName(_doctor, "运行工具箱深度体检");
         AutomationProperties.SetName(_copyDoctor, "复制脱敏体检摘要");
+        AutomationProperties.SetName(_exportBundle, "导出脱敏诊断包 ZIP");
         _refresh.Click += async (_, _) => await RefreshAsync();
         _doctor.Click += async (_, _) => await RunDoctorAsync();
         _copyDoctor.Click += (_, _) => CopyDoctorSummary();
+        _exportBundle.Click += async (_, _) => await ExportSupportBundleAsync();
     }
     async Task RefreshAsync()
     {
@@ -106,6 +111,29 @@ internal sealed class DiagnosticSettingsForm
         pkg.SetText(AxionBoxDoctorService.FormatText(_lastReport));
         Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(pkg);
         _summary.Text = "已复制脱敏体检摘要到剪贴板。";
+    }
+    async Task ExportSupportBundleAsync()
+    {
+        if (!_exportBundle.IsEnabled) return;
+        _exportBundle.IsEnabled = false;
+        _summary.Text = "正在生成脱敏诊断包…";
+        try
+        {
+            string repo = RepoLocator.FindRepositoryRoot() ?? AppContext.BaseDirectory;
+            string downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            string target = Path.Combine(downloads, $"axionbox-support-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
+            string created = await Task.Run(() => SupportBundleService.CreateBundle(repo, target, probeRpc: false), _lifetime);
+            if (_lifetime.IsCancellationRequested) return;
+            ShellExplorerService.RevealInExplorer(created);
+            _summary.Text = "已导出脱敏诊断包：" + Path.GetFileName(created);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            if (!_lifetime.IsCancellationRequested)
+                _summary.Text = "导出脱敏诊断包失败（" + ex.GetType().Name + "）。";
+        }
+        finally { _exportBundle.IsEnabled = true; }
     }
     internal static string StateLabel(string state) => state switch
     {
