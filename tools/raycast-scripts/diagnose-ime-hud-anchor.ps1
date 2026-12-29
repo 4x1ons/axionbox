@@ -41,7 +41,9 @@ function Write-DiagnosticDetail {
 
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $hudExe = Join-Path $repo 'tools\ime-hud-winui\out\ImeHudWinUi.exe'
-$hudLog = Join-Path $env:TEMP 'ImeHudWinUi.log'
+$primaryHudLog = if ($env:LOCALAPPDATA) { Join-Path (Join-Path $env:LOCALAPPDATA 'axionbox') 'ImeHudWinUi.log' } else { '' }
+$legacyHudLog = Join-Path $env:TEMP 'ImeHudWinUi.log'
+$hudLog = if ($primaryHudLog -and (Test-Path -LiteralPath $primaryHudLog)) { $primaryHudLog } else { $legacyHudLog }
 $clientLog = Join-Path $env:TEMP 'ImeHudClient.log'
 $restartAhk = Join-Path $PSScriptRoot 'restart-autohotkey.ps1'
 $exeTime = (Get-Item -LiteralPath $hudExe -ErrorAction SilentlyContinue).LastWriteTime
@@ -98,6 +100,7 @@ if (Test-Path -LiteralPath $clientLog) {
 
 Write-Host ''
 Write-Host '=== 3) HUD anchor log (current HUD session) ==='
+Write-Host ('HUD log: {0}' -f $hudLog)
 if (-not (Test-Path -LiteralPath $hudLog)) {
   Write-Host ('HUD log missing: {0}' -f $hudLog)
 } else {

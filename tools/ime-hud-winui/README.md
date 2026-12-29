@@ -234,11 +234,11 @@ dotnet publish .\tools\ime-hud-winui\ImeHudWinUi.csproj `
 
 测试入口不会直接跑旧的 `out\ImeHudWinUi.exe`。`ahk\tests\run-tests.ps1 -BuildImeHud` 会先发布到隔离的 `test-out\` 并写入 `.source-stamp`（源码哈希），之后不带开关运行时必须命中同一哈希，否则报 stale。这样改了 C# / XAML 却忘了重编译时，测试不会拿旧 exe 假通过；也不会因为运行中的 `out\ImeHudWinUi.exe` 被占用而构建失败。
 
-日志：`%TEMP%\ImeHudWinUi.log`
+日志：`%LOCALAPPDATA%\axionbox\ImeHudWinUi.log`（兼容旧路径 `%TEMP%\ImeHudWinUi.log`）
 
 看 `place source=`、`anchor=`、`real=`、`anchor-degraded`、`move source=`、`island-backdrop-controller-ok=` 的 `recipe=Acrylic.Default input-active=True`、`stole-focus=`、`pass=1`、`hide-begin` / `hide-now generation=`。`island-site-chrome` 只是可选尝试日志，站点 `corner=0` 不算失败。发布目录必须有 `resources.pri`。
 
-排查"提示不跟光标"：在 `%TEMP%\ImeHudWinUi.log` 里找最后一次 `place` 行。
+排查"提示不跟光标"：在 `%LOCALAPPDATA%\axionbox\ImeHudWinUi.log`（或旧路径 `%TEMP%\ImeHudWinUi.log`）里找最后一次 `place` 行。
 
 * `real=1` + `anchor=text-caret|win32-caret|imm-caret`：锚点是真光标。
 * `real=0`：这一条是退化锚点，紧跟的 `anchor-degraded` 行会给出 `anchor=`、`hint=` 和实际落点。Chromium 系应用在 UIA 拿不到内容树时就会落到这里（此时落点是窗口底部，不是光标）。

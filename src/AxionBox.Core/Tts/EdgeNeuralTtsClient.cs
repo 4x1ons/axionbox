@@ -99,13 +99,64 @@ public static class EdgeNeuralTtsClient
         return binaryFrame[payloadOffset..];
     }
 
-    public static async Task<byte[]> SynthesizeMp3Async(
+    public static async Task<T> ExecuteWithRetryAsync<T>(
+        Func<CancellationToken, Task<T>> operation,
+        int maxAttempts,
+        TimeSpan attemptTimeout,
+        TimeSpan retryDelay,
+        CancellationToken ct)
+    {
+        int attempts = Math.Max(1, maxAttempts);
+        Exception? lastError = null;
+        for (int attempt = 1; attempt <= attempts; attempt++)
+        {
+            ct.ThrowIfCancellationRequested();
+            using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            attemptCts.CancelAfter(attemptTimeout);
+            try
+            {
+                return await operation(attemptCts.Token);
+            }
+            catch (InvalidDataException)
+            {
+                throw;
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested && attempt < attempts)
+            {
+                lastError = ex;
+                if (retryDelay > TimeSpan.Zero)
+                    await Task.Delay(retryDelay, ct);
+            }
+            catch (Exception ex)
+            {
+                lastError = ex;
+                break;
+            }
+        }
+        throw lastError ?? new InvalidOperationException("edge_tts_retry_exhausted");
+    }
+
+    public static Task<byte[]> SynthesizeMp3Async(
         string text,
         string voice,
         string rate,
         string pitch,
         string volume,
-        CancellationToken ct = default)
+        CancellationToken ct = default) =>
+        ExecuteWithRetryAsync(
+            token => SynthesizeMp3OnceAsync(text, voice, rate, pitch, volume, token),
+            maxAttempts: 2,
+            attemptTimeout: TimeSpan.FromSeconds(15),
+            retryDelay: TimeSpan.FromMilliseconds(350),
+            ct);
+
+    private static async Task<byte[]> SynthesizeMp3OnceAsync(
+        string text,
+        string voice,
+        string rate,
+        string pitch,
+        string volume,
+        CancellationToken ct)
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;
         string connectionId = Guid.NewGuid().ToString("N");

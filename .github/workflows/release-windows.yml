@@ -51,14 +51,51 @@ jobs:
           $stage = Join-Path $dist 'stage'
           New-Item -ItemType Directory -Path $stage -Force | Out-Null
 
+          $srcZip = Join-Path $dist 'src-archive.zip'
+          git archive --format=zip --output="$srcZip" HEAD ahk shared scripts tools README.md .python-version docs/RELEASING.md docs/HARDWARE-ACCEPTANCE.md
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -Path $srcZip -DestinationPath $stage -Force
+          Remove-Item -LiteralPath $srcZip -Force
+
+          foreach ($removeRel in @(
+            'ahk\tests',
+            'tools\validation',
+            'tools\build',
+            'tools\ime-hud-winui',
+            'tools\startup\tests',
+            'tools\audio-switcher\tests',
+            'tools\power-policy\tests'
+          )) {
+            $removePath = Join-Path $stage $removeRel
+            if (Test-Path -LiteralPath $removePath) { Remove-Item -LiteralPath $removePath -Recurse -Force }
+          }
+
           Copy-Item -Path 'out' -Destination (Join-Path $stage 'out') -Recurse -Force
           if (Test-Path -LiteralPath 'tools\ime-hud-winui\test-out' -PathType Container) {
-            Copy-Item -Path 'tools\ime-hud-winui\test-out' -Destination (Join-Path $stage 'ime-hud-winui') -Recurse -Force
+            New-Item -ItemType Directory -Path (Join-Path $stage 'tools\ime-hud-winui') -Force | Out-Null
+            Copy-Item -Path 'tools\ime-hud-winui\test-out' -Destination (Join-Path $stage 'tools\ime-hud-winui\out') -Recurse -Force
           }
-          foreach ($doc in @('README.md', 'docs\RELEASING.md')) {
-            if (Test-Path -LiteralPath $doc -PathType Leaf) {
-              Copy-Item -LiteralPath $doc -Destination $stage -Force
+
+          foreach ($reqRel in @(
+            'out\axionbox-cli.exe',
+            'out\axionbox-bg.exe',
+            'out\CursorSizeHost.exe',
+            'out\power-policy\PowerPolicyHost.exe',
+            'tools\ime-hud-winui\out\ImeHudWinUi.exe',
+            'ahk\main.ahk',
+            'scripts\Install-AxionBox.ps1'
+          )) {
+            if (-not (Test-Path -LiteralPath (Join-Path $stage $reqRel) -PathType Leaf)) {
+              throw "Release stage missing required file: $reqRel"
             }
+          }
+
+          $forbidden = Get-ChildItem -Path $stage -Recurse -Force | Where-Object {
+            $_.Name -like '*.dpapi' -or $_.Name -like '*.log' -or $_.Name -like '*.pyc' -or $_.Name -like '.venv*'
+          }
+          if ($forbidden) {
+            $names = ($forbidden | Select-Object -First 10 -ExpandProperty FullName) -join '; '
+            throw "Release stage contains forbidden artifact(s): $names"
           }
 
           $zipName = "AxionBox-$safeTag-win-x64.zip"

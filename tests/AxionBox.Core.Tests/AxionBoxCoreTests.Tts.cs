@@ -194,4 +194,72 @@ public sealed partial class AxionBoxCoreTests
         Assert.True(File.Exists(Path.Combine(cacheDir, "keep.txt")));
         Assert.True(File.Exists(Path.Combine(cacheDir, "c.wav.tmp.1234")));
     }
+
+    [Fact]
+    public async Task EdgeNeuralTtsClient_ExecuteWithRetryRecoversTransientErrorAndRespectsCancellation()
+    {
+        // 1. Transient IOException recovers on attempt 2.
+        int transientAttempts = 0;
+        byte[] ok = await EdgeNeuralTtsClient.ExecuteWithRetryAsync(
+            _ =>
+            {
+                transientAttempts++;
+                if (transientAttempts == 1)
+                    throw new IOException("transient");
+                return Task.FromResult(new byte[] { 1, 2, 3 });
+            },
+            maxAttempts: 2,
+            attemptTimeout: TimeSpan.FromSeconds(2),
+            retryDelay: TimeSpan.FromMilliseconds(10),
+            CancellationToken.None);
+        Assert.Equal(2, transientAttempts);
+        Assert.Equal(new byte[] { 1, 2, 3 }, ok);
+
+        // 2. InvalidDataException is never retried.
+        int invalidAttempts = 0;
+        await Assert.ThrowsAsync<InvalidDataException>(() => EdgeNeuralTtsClient.ExecuteWithRetryAsync<int>(
+            _ =>
+            {
+                invalidAttempts++;
+                throw new InvalidDataException("bad_frame");
+            },
+            maxAttempts: 2,
+            attemptTimeout: TimeSpan.FromSeconds(2),
+            retryDelay: TimeSpan.FromMilliseconds(10),
+            CancellationToken.None));
+        Assert.Equal(1, invalidAttempts);
+
+        // 3. Caller cancellation aborts immediately without retry.
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        int cancelAttempts = 0;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => EdgeNeuralTtsClient.ExecuteWithRetryAsync<int>(
+            _ =>
+            {
+                cancelAttempts++;
+                return Task.FromResult(1);
+            },
+            maxAttempts: 2,
+            attemptTimeout: TimeSpan.FromSeconds(2),
+            retryDelay: TimeSpan.FromMilliseconds(10),
+            cts.Token));
+        Assert.Equal(0, cancelAttempts);
+
+        // 4. Single-attempt timeout triggers retry and succeeds on attempt 2.
+        int timeoutAttempts = 0;
+        int recovered = await EdgeNeuralTtsClient.ExecuteWithRetryAsync(
+            async token =>
+            {
+                timeoutAttempts++;
+                if (timeoutAttempts == 1)
+                    await Task.Delay(TimeSpan.FromSeconds(5), token);
+                return 42;
+            },
+            maxAttempts: 2,
+            attemptTimeout: TimeSpan.FromMilliseconds(80),
+            retryDelay: TimeSpan.FromMilliseconds(10),
+            CancellationToken.None);
+        Assert.Equal(2, timeoutAttempts);
+        Assert.Equal(42, recovered);
+    }
 }

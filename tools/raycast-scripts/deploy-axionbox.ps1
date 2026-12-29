@@ -50,13 +50,13 @@ trap {
 $repositoryRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 
 # Fast preflight: detect an elevated ImeHudWinUi before spending 40s building
-$elevatedHud = @(Get-Process -Name 'ImeHudWinUi' -ErrorAction SilentlyContinue | Where-Object { -not $_.Path })
+$elevatedHud = @(Get-Process -Name 'ImeHudWinUi' -ErrorAction SilentlyContinue | Where-Object { -not $_.Path -and $_.Threads.Count -gt 0 })
 if ($elevatedHud.Count -gt 0) {
   $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
   if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     $msg = '× 当前 HUD 以管理员权限运行，请先结束管理员 HUD/AHK 后重试'
     Write-ProgressStatus $msg
-    Show-ToolboxFailureToast -Title '× deploy-axionbox.ps1 预检失败' -Message '检测到正在运行的 ImeHudWinUi 权限高于当前 Raycast；请先结束旧的管理员 HUD/AHK，再重新执行 Deploy Toolbox。' | Out-Null
+    Show-ToolboxFailureToast -Title '× deploy-axionbox.ps1 预检失败' -Message '检测到正在运行的 ImeHudWinUi 权限高于当前 Raycast；请先结束旧的管理员 HUD/AHK，再重新执行 Deploy AxionBox。' | Out-Null
     exit 1
   }
 }

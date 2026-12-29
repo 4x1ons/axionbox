@@ -79,8 +79,19 @@ jobs:
           $ttsVoicesRaw = .\src\AxionBox.Cli\bin\x64\Release\net10.0-windows10.0.22621.0\win-x64\axionbox-cli.exe tts voices --no-rpc
           $ttsVoices = $ttsVoicesRaw | ConvertFrom-Json
           if (-not $ttsVoices.ok -or $null -eq $ttsVoices.voices) { throw "Unexpected tts voices schema" }
+          $ttsCacheRaw = .\src\AxionBox.Cli\bin\x64\Release\net10.0-windows10.0.22621.0\win-x64\axionbox-cli.exe tts cache-stats --no-rpc
+          $ttsCache = $ttsCacheRaw | ConvertFrom-Json
+          if (-not $ttsCache.ok) { throw "Unexpected tts cache-stats schema" }
+          .\tools\ime-hud-winui\test-out\ImeHudWinUi.exe --settings-write-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $ciZip = Join-Path $PWD '.tmp\ci-support-bundle.zip'
           if (Test-Path -LiteralPath $ciZip) { Remove-Item -LiteralPath $ciZip -Force }
           .\src\AxionBox.Cli\bin\x64\Release\net10.0-windows10.0.22621.0\win-x64\axionbox-cli.exe support-bundle --no-rpc --out $ciZip
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $ciZip -PathType Leaf)) { throw "support-bundle smoke failed" }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $bundle = [System.IO.Compression.ZipFile]::OpenRead($ciZip)
+          try {
+            $entryNames = @($bundle.Entries | ForEach-Object { $_.FullName })
+            if ($entryNames -notcontains 'diagnostics-summary.json') { throw "support-bundle missing diagnostics-summary.json" }
+          } finally { $bundle.Dispose() }
           Remove-Item -LiteralPath $ciZip -Force

@@ -26,7 +26,7 @@ internal sealed class ControlSettingsForm
         JsonElement values = data.GetProperty("values");
         if (page == "general")
         {
-            Root.Children.Add(Description("隐藏主托盘后，仍可通过 Raycast 的 Toolbox Settings 或翻译面板重新打开设置。图标跟随任务栏主题：深色使用白色，浅色使用黑色。"));
+            Root.Children.Add(Description("隐藏主托盘后，仍可通过 Raycast 的 AxionBox Settings 或翻译面板重新打开设置。图标跟随任务栏主题：深色使用白色，浅色使用黑色。"));
             AddCheck("tray_visible", "显示工具箱主托盘图标", values);
             return;
         }
