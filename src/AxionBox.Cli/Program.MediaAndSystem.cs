@@ -296,6 +296,38 @@ internal static partial class Program
             return 0;
         }
 
+        if (sub == "cache-stats")
+        {
+            if (!noRpc)
+            {
+                var (connected, resp) = ToolboxRpcClient.TryCall(repo, "tts-cache-stats", timeoutMs: 250);
+                if (connected && !string.IsNullOrWhiteSpace(resp))
+                {
+                    Console.WriteLine(resp);
+                    return 0;
+                }
+            }
+            var stats = WindowsNativeTtsService.GetAudioCacheStats();
+            Console.WriteLine(JsonSerializer.Serialize(new { ok = true, fileCount = stats.FileCount, totalBytes = stats.TotalBytes }));
+            return 0;
+        }
+
+        if (sub == "cache-clear")
+        {
+            if (!noRpc)
+            {
+                var (connected, resp) = ToolboxRpcClient.TryCall(repo, "tts-cache-clear", timeoutMs: 250);
+                if (connected && !string.IsNullOrWhiteSpace(resp))
+                {
+                    Console.WriteLine(resp);
+                    return 0;
+                }
+            }
+            int deleted = WindowsNativeTtsService.ClearAudioCache();
+            Console.WriteLine(JsonSerializer.Serialize(new { ok = true, deleted }));
+            return 0;
+        }
+
         if (sub == "speak")
         {
             string? text = GetOption(args, "--text");

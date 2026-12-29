@@ -17,6 +17,17 @@ jobs:
       - name: Run isolated tests with Windows PowerShell 5.1
         shell: powershell
         run: .\ahk\tests\run-offline-tests.ps1
+      - name: Validate AutoHotkey v2 syntax
+        shell: powershell
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'ahk-v2.zip'
+          $dir = Join-Path $env:RUNNER_TEMP 'ahk-v2'
+          Invoke-WebRequest -Uri 'https://www.autohotkey.com/download/ahk-v2.zip' -OutFile $zip -UseBasicParsing
+          Expand-Archive -Path $zip -DestinationPath $dir -Force
+          $ahk = (Get-ChildItem -Path $dir -Recurse -Filter 'AutoHotkey64.exe' | Select-Object -First 1).FullName
+          if (-not $ahk) { throw 'AutoHotkey64.exe not found in ahk-v2.zip' }
+          & $ahk /ErrorStdOut /validate .\ahk\main.ahk
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Check JSON timestamp compatibility with PowerShell 7
         shell: pwsh
         run: .\tools\startup\tests\PowerPolicyHeartbeat.Tests.ps1

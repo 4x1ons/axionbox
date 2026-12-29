@@ -324,7 +324,11 @@ class SpeakSelectedText {
             task := this.CurrentTask
             this.CurrentTask := ""
             this.LastOutcome := {status: "cancelled", kind: "cancelled", message: "", request_id: task.id}
+            isNative := task.HasOwnProp("isNative") && task.isNative
             task.job.Cancel()
+            if (isNative && FileExist(this.AudioCliExe())) {
+                try ProcessNoWindow.Run('"' this.AudioCliExe() '" tts stop')
+            }
             task.retiredTick := A_TickCount
             this.RetiredTasks.Push(task)
             this.EnsurePidWatch()
@@ -488,10 +492,12 @@ class SpeakSelectedText {
             cliExe := this.AudioCliExe()
             engine := this.ResolveConfiguredEngine()
             if ((engine = "winrt" || engine = "edge" || engine = "auto") && FileExist(cliExe)) {
+                task.isNative := true
                 cmd := '"' cliExe '" tts speak --no-rpc --input-file "' task.inputFile '"'
                     . ' --request-id "' task.id '" --result-file "' task.resultFile '"'
                 this.Log("启动原生 TTS 朗读 engine=" engine " (长度: " StrLen(raw) ")")
             } else {
+                task.isNative := false
                 pythonExe := this.ResolvePython()
                 scriptPath := this.ResolveScript()
                 cmd := '"' pythonExe '" "' scriptPath '" --input-file "' task.inputFile '"'

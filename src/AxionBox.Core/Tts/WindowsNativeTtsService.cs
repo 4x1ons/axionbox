@@ -12,6 +12,7 @@ namespace AxionBox.Core.Tts;
 
 public sealed record TtsVoiceInfo(string Id, string DisplayName, string Language, string Gender);
 public sealed record TtsSegment(string Text, bool IsChinese);
+public sealed record TtsCacheStats(int FileCount, long TotalBytes);
 
 /// <summary>
 /// Zero-dependency native .NET 10 WinRT OneCore TTS service with instant Win32 PlaySoundW cancellation.
@@ -165,6 +166,49 @@ public static partial class WindowsNativeTtsService
     {
         try { PlaySoundW(IntPtr.Zero, IntPtr.Zero, 0); } catch { }
         EdgeNeuralTtsClient.StopMp3Playback();
+    }
+
+    public static string GetDefaultCacheDir() =>
+        Path.Combine(RepoLocator.GetLocalAppDataRoot(), "tts-cache");
+
+    public static TtsCacheStats GetAudioCacheStats(string? cacheDir = null)
+    {
+        string dir = string.IsNullOrWhiteSpace(cacheDir) ? GetDefaultCacheDir() : cacheDir;
+        try
+        {
+            if (!Directory.Exists(dir)) return new TtsCacheStats(0, 0);
+            int count = 0;
+            long total = 0;
+            foreach (var f in new DirectoryInfo(dir).EnumerateFiles())
+            {
+                if (f.Name.Contains(".tmp.", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!f.Extension.Equals(".wav", StringComparison.OrdinalIgnoreCase)
+                    && !f.Extension.Equals(".mp3", StringComparison.OrdinalIgnoreCase)) continue;
+                count++;
+                total += f.Length;
+            }
+            return new TtsCacheStats(count, total);
+        }
+        catch { return new TtsCacheStats(0, 0); }
+    }
+
+    public static int ClearAudioCache(string? cacheDir = null)
+    {
+        string dir = string.IsNullOrWhiteSpace(cacheDir) ? GetDefaultCacheDir() : cacheDir;
+        try
+        {
+            if (!Directory.Exists(dir)) return 0;
+            int deleted = 0;
+            foreach (var f in new DirectoryInfo(dir).EnumerateFiles())
+            {
+                if (f.Name.Contains(".tmp.", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!f.Extension.Equals(".wav", StringComparison.OrdinalIgnoreCase)
+                    && !f.Extension.Equals(".mp3", StringComparison.OrdinalIgnoreCase)) continue;
+                try { f.Delete(); deleted++; } catch { }
+            }
+            return deleted;
+        }
+        catch { return 0; }
     }
 
     public static string ComputeCacheKey(string engine, string voice, string rate, string pitch, string volume, string text)
@@ -332,20 +376,21 @@ public sealed class NativeTtsPlayer : IDisposable
         return Task.Run(() => SpeakAsync(repoRoot, text, ct), ct);
     }
 
-    public async Task SpeakAsync(string repoRoot, string text, CancellationToken ct = default)
+    public async Task SpeakAsync(string repoRoot, string text, CancellationToken ct = default, string? engineOverride = null)
     {
         var segments = WindowsNativeTtsService.SegmentByLanguage(text);
         if (segments.Count == 0) return;
 
         var (enginePref, zhVoice, enVoice, rate, pitch, volume, maxFiles, maxSizeMb) = LoadTtsOptions(repoRoot);
+        string effectivePref = string.IsNullOrWhiteSpace(engineOverride) ? enginePref : engineOverride.Trim();
         var localVoices = WindowsNativeTtsService.ListVoices();
-        string cacheDir = Path.Combine(RepoLocator.GetLocalAppDataRoot(), "tts-cache");
+        string cacheDir = WindowsNativeTtsService.GetDefaultCacheDir();
 
         foreach (var seg in segments)
         {
             ct.ThrowIfCancellationRequested();
             string? voice = seg.IsChinese ? zhVoice : enVoice;
-            string effective = WindowsNativeTtsService.ResolveEffectiveEngine(enginePref, voice, localVoices);
+            string effective = WindowsNativeTtsService.ResolveEffectiveEngine(effectivePref, voice, localVoices);
             if (effective == "edge")
             {
                 string edgeVoice = !string.IsNullOrWhiteSpace(voice) && voice.Contains("Neural", StringComparison.OrdinalIgnoreCase)
@@ -375,7 +420,7 @@ public sealed class NativeTtsPlayer : IDisposable
                 ct.ThrowIfCancellationRequested();
                 WindowsNativeTtsService.PlayWavSync(wav);
             }
-            catch when (!ct.IsCancellationRequested && enginePref.Equals("auto", StringComparison.OrdinalIgnoreCase))
+            catch when (!ct.IsCancellationRequested && effectivePref.Equals("auto", StringComparison.OrdinalIgnoreCase))
             {
                 string edgeVoice = seg.IsChinese ? EdgeNeuralTtsClient.DefaultZhVoice : EdgeNeuralTtsClient.DefaultEnVoice;
                 string key = WindowsNativeTtsService.ComputeCacheKey("edge", edgeVoice, rate, pitch, volume, seg.Text);

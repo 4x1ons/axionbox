@@ -27,7 +27,7 @@ $python = (python tools/tts/install-deps.py --check | ConvertFrom-Json).python
 
 默认验证离线套件与两个 C# 助手编译。`--full` 额外从源码构建 WinUI 并执行 AHK 全量套件。明确排除 `.tmp`、venv、bin/obj/out/test-out/dist 和运行日志，避免复用已有生产产物。子进程使用 Windows PowerShell 5.1 的系统模块路径，避免继承 PS7/Codex 模块。
 
-这是本机新 clone 验证，仍使用本机已安装的 SDK、AHK、Python 及 NuGet 缓存；不是干净操作系统或远端 CI 的替代品。远端 workflow 分为 offline 和 winui 两个任务；WinUI 使用独立构建入口及已验证的 .NET 10.0.404。
+这是本机新 clone 验证，仍使用本机已安装的 SDK、AHK、Python 及 NuGet 缓存；不是干净操作系统或远端 CI 的替代品。远端 workflow 分为 offline 和 winui 两个任务；WinUI 使用独立构建入口及 .NET 10（10.0.x）。
 
 `integration_smoke.py` 是显式执行的集成探针，不在离线 CI 自动运行。OCR 需要已安装的 RapidOCR/Pillow；`tts` 需要锁定环境和网络，`local-tts` 禁止在线边界、要求当前上下文的 SAPI 可用。记录 passed/failed/partial，不会安装模型、切换音频、操作用户桌面或改变电源/设备连接状态。`ocr-clipboard` 是下文单独提供保护入口的真实剪贴板例外；`playback` 是静音播放例外。
 

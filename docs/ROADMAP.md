@@ -51,6 +51,7 @@
 - **发布自动化与真机清单**：`Directory.Build.props` 统一版本号与产品元数据，新增 Tag 驱动 `.github/workflows/release-windows.yml` 发布工作流；补充 [真机验收与架构收口清单](HARDWARE-ACCEPTANCE.md)（含 RapidOCR v3 基准步骤与 `anchor-locator.exe` 退役标准）。
 - **Wave 3 / Wave 4 深化收口**：`Caps + S`（`winrt` 配置）直连 `axionbox-cli tts speak`（零 Python 冷启动），新增纯 C# `EdgeNeuralTtsClient` WebSocket 客户端实现 `winrt` + `edge` 双路原生 TTS；`TranslationPanel` 支持多轮追问上下文与自动钉住；新增纯 C# `SupportBundleService`（`axionbox-cli support-bundle` + 设置页一键导出脱敏 ZIP）、常规页「开机自动启动」开关与托盘「朗读：立即停止」；完成 `package-upgrade.ps1`、`TranslationPanelHost.cs`、`AxionBoxSettingsWindow.Cards.cs`、`HudHost.cs`、`Native.cs` 模块化拆分；放行 `docs/HARDWARE-ACCEPTANCE.md` 入库并修复 `Run-OcrWorkflow.ps1` `.cmd` 桩兼容（OCR 24/24 全绿）。
 - **Wave 5 全量原生 TTS 与体验收口**：为 `WindowsNativeTtsService` 补齐有界磁盘 LRU 音频缓存并将 `Caps + S` 的 `winrt`/`edge`/`auto` 全量切至原生 `axionbox-cli tts speak`（仅 `sherpa` 保留 Python）；主托盘新增「最近翻译记录」子菜单（点击即复制译文）；`TranslationPanel` 新增 `Ctrl + /` 追问快捷键与轮次进度提示；`CaretTrackerService` 补齐第四层原生 Win32 `imm-caret` 兜底；CI 冒烟补齐 `tts voices` 与 `support-bundle`。
+- **Wave 6 纯原生收口、诊断增强与结构拆分**：清理 `PreferencesBridge.cs` / `SettingsAutosaveProbe.cs` 残留 Python 桥接代码与旧 `toolbox_*.pyc`，重写 `--settings-write-test` 走纯 C# 进程内链路；`WindowsNativeTtsService` 补齐 `cache-stats`/`cache-clear`、`Edge Neural` 试听与 `Caps+S` 原生停止联动；`SupportBundleService` 纳入脱敏翻译/路由聚合统计（`diagnostics-summary.json`）并在设置页增加「打开诊断目录」；完成 `TranslationPanel`、`TranslationPanelHost`、`AxionBoxSettingsWindow`、`package-upgrade.ps1` 第二轮模块拆分；同步 `RELEASING.md` / `validation/README.md` 并在 `offline-windows.yml` 补齐 AutoHotkey v2 语法校验。
 
 ## 候选功能
 

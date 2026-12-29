@@ -874,6 +874,12 @@ public sealed partial class AxionBoxCoreTests
     {
         string repo = Path.Combine(_tempRoot, "bundle-repo");
         Directory.CreateDirectory(Path.Combine(repo, "out"));
+        Directory.CreateDirectory(Path.Combine(repo, "tools", "translate"));
+        File.WriteAllText(
+            Path.Combine(repo, "tools", "translate", "translate.log"),
+            "[2026-12-29 12:00:00] metric id=1 status=ok elapsed_ms=320 engine=tencent cached=0 fallback=none total=1 completed=1 failed=0 resumed=0\n"
+            + "[2026-12-29 12:00:00] engine-route id=1 engine=tencent calls=1 failed=0 cached=0 skipped=0 elapsed_ms=310 kind=none\n"
+            + "[2026-12-29 12:00:01] debug raw text SECRET_TOKEN_SHOULD_NEVER_LEAK\n");
         string zipPath = Path.Combine(_tempRoot, "support-bundle-test.zip");
 
         string created = SupportBundleService.CreateBundle(repo, zipPath, probeRpc: false);
@@ -883,11 +889,24 @@ public sealed partial class AxionBoxCoreTests
         using (var zip = System.IO.Compression.ZipFile.OpenRead(created))
         {
             var names = zip.Entries.Select(e => e.FullName).OrderBy(x => x).ToList();
-            Assert.Equal(["doctor.json", "metadata.json", "status.json"], names);
+            Assert.Equal(["diagnostics-summary.json", "doctor.json", "metadata.json", "status.json"], names);
             using var reader = new StreamReader(zip.GetEntry("metadata.json")!.Open(), Encoding.UTF8);
             string meta = reader.ReadToEnd();
             Assert.Contains("AxionBox", meta);
             Assert.Contains("checkCounts", meta);
+
+            using var sumReader = new StreamReader(zip.GetEntry("diagnostics-summary.json")!.Open(), Encoding.UTF8);
+            string sumJson = sumReader.ReadToEnd();
+            using var sumDoc = JsonDocument.Parse(sumJson);
+            Assert.Equal(1, sumDoc.RootElement.GetProperty("samples").GetInt32());
+            Assert.True(sumDoc.RootElement.GetProperty("lastEngineRoutes").TryGetProperty("tencent", out _));
+            Assert.True(sumDoc.RootElement.TryGetProperty("ttsCache", out _));
+
+            foreach (var entry in zip.Entries)
+            {
+                using var er = new StreamReader(entry.Open(), Encoding.UTF8);
+                Assert.DoesNotContain("SECRET_TOKEN_SHOULD_NEVER_LEAK", er.ReadToEnd());
+            }
         }
 
         Assert.Throws<IOException>(() => SupportBundleService.CreateBundle(repo, zipPath, probeRpc: false));

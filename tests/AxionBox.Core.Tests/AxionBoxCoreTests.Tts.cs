@@ -170,4 +170,28 @@ public sealed partial class AxionBoxCoreTests
         Assert.NotNull(WindowsNativeTtsService.TryReadAudioCache(cacheDir, k3, ".wav"));
         Assert.Null(WindowsNativeTtsService.TryReadAudioCache(cacheDir, k2, ".wav"));
     }
+
+    [Fact]
+    public void WindowsNativeTtsService_CacheStatsAndClearWorkSafely()
+    {
+        string cacheDir = Path.Combine(_tempRoot, "tts-stats-cache");
+        Directory.CreateDirectory(cacheDir);
+        File.WriteAllBytes(Path.Combine(cacheDir, "a.wav"), [1, 2, 3, 4]);
+        File.WriteAllBytes(Path.Combine(cacheDir, "b.mp3"), [5, 6]);
+        File.WriteAllBytes(Path.Combine(cacheDir, "c.wav.tmp.1234"), [9, 9, 9]);
+        File.WriteAllBytes(Path.Combine(cacheDir, "keep.txt"), [7, 8, 9]);
+
+        var before = WindowsNativeTtsService.GetAudioCacheStats(cacheDir);
+        Assert.Equal(2, before.FileCount);
+        Assert.Equal(6L, before.TotalBytes);
+
+        int deleted = WindowsNativeTtsService.ClearAudioCache(cacheDir);
+        Assert.Equal(2, deleted);
+
+        var after = WindowsNativeTtsService.GetAudioCacheStats(cacheDir);
+        Assert.Equal(0, after.FileCount);
+        Assert.Equal(0L, after.TotalBytes);
+        Assert.True(File.Exists(Path.Combine(cacheDir, "keep.txt")));
+        Assert.True(File.Exists(Path.Combine(cacheDir, "c.wav.tmp.1234")));
+    }
 }

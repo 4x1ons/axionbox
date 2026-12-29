@@ -1,5 +1,3 @@
-using System.Diagnostics;
-using System.Text;
 using System.Text.Json;
 using AxionBox.Core.Config;
 using AxionBox.Core.Ops;
@@ -188,175 +186,57 @@ internal static class PreferencesBridge
             return ParseCloned(json);
         }, cancellation);
 
-    static readonly Lazy<string> ResolvedPython = new(LocatePythonExe);
-
-    static string LocatePythonExe()
+    internal static async Task VerifyIsolatedWritesAsync()
     {
-        string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        // Prefer toolbox-pinned Python 3.14 (uv managed or official installer).
-        foreach (string uvRoot in new[]
+        string repoRoot = RepoLocator.FindRepositoryRoot() ?? throw new InvalidOperationException("probe_repo_missing");
+        string repo = Path.Combine(repoRoot, ".tmp", "settings-native-write-" + Guid.NewGuid().ToString("N"));
+        string tools = Path.Combine(repo, "tools");
+        Directory.CreateDirectory(tools);
+        Directory.CreateDirectory(Path.Combine(repo, "ahk"));
+        await File.WriteAllBytesAsync(
+            Path.Combine(repo, "ahk", "shortcuts.ahk"),
+            await File.ReadAllBytesAsync(Path.Combine(repoRoot, "ahk", "shortcuts.ahk")));
+        foreach (string module in new[] { "translate", "tts", "theme-scheduler" })
         {
-            Path.Combine(userProfile, "scoop", "persist", "uv", "python", "versions"),
-            Path.Combine(localAppData, "uv", "python")
-        })
-        {
-            if (!Directory.Exists(uvRoot)) continue;
-            string? match = Directory.EnumerateDirectories(uvRoot, "cpython-3.14*").FirstOrDefault();
-            if (match != null)
-            {
-                string py = Path.Combine(match, "python.exe");
-                if (File.Exists(py)) return py;
-            }
+            Directory.CreateDirectory(Path.Combine(tools, module));
+            await File.WriteAllTextAsync(Path.Combine(tools, module, "config.toml"), "# isolated probe; no credentials\n");
         }
-        string official314 = Path.Combine(localAppData, "Programs", "Python", "Python314", "python.exe");
-        if (File.Exists(official314)) return official314;
-
-        string? pathEnv = Environment.GetEnvironmentVariable("PATH");
-        if (!string.IsNullOrWhiteSpace(pathEnv))
-        {
-            foreach (string rawDir in pathEnv.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            {
-                if (rawDir.Contains("WindowsApps", StringComparison.OrdinalIgnoreCase)) continue;
-                string candidate = Path.Combine(rawDir, "python.exe");
-                if (File.Exists(candidate)) return candidate;
-            }
-        }
-        string[] fallbacks =
-        [
-            Path.Combine(userProfile, "scoop", "apps", "python", "current", "python.exe"),
-            @"D:\Applications\Scoop\apps\python\current\python.exe",
-            Path.Combine(localAppData, "Programs", "Python", "Python313", "python.exe"),
-            Path.Combine(localAppData, "Programs", "Python", "Python312", "python.exe"),
-            Path.Combine(localAppData, "Programs", "Python", "Python311", "python.exe"),
-        ];
-        foreach (string c in fallbacks)
-            if (File.Exists(c)) return c;
-        return "python.exe";
-    }
-
-    static async Task<(string Text, bool Overflow)> ReadBoundedAsync(StreamReader reader, int maxChars, CancellationToken ct)
-    {
-        var sb = new StringBuilder(Math.Min(maxChars, 4096));
-        char[] buf = new char[4096];
-        bool overflow = false;
-        while (true)
-        {
-            int n = await reader.ReadAsync(buf.AsMemory(), ct);
-            if (n == 0) break;
-            if (!overflow)
-            {
-                if (sb.Length + n > maxChars)
-                    overflow = true;
-                else
-                    sb.Append(buf, 0, n);
-            }
-        }
-        return (sb.ToString(), overflow);
-    }
-
-    static async Task<JsonElement> RunHelperAsync(string filename, object? request, CancellationToken cancellation,
-                                                 string[] arguments, int limit, string? probeTools = null, int seconds = 10)
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-        string? helper = null;
-        for (int i = 0; i < 7 && directory != null; i++, directory = directory.Parent)
-        {
-            string candidate = Path.Combine(directory.FullName, "tools", filename);
-            if (File.Exists(candidate) && Directory.Exists(Path.Combine(directory.FullName, "ahk")))
-            {
-                helper = candidate;
-                break;
-            }
-        }
-        if (probeTools != null || ProbeTools != null) helper = Path.Combine(probeTools ?? ProbeTools!, filename);
-        if (helper == null)
-            throw new InvalidOperationException("settings_unavailable");
-
-        var start = new ProcessStartInfo(ResolvedPython.Value)
-        {
-            UseShellExecute = false, CreateNoWindow = true,
-            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
-            WorkingDirectory = Path.GetDirectoryName(helper)!,
-        };
-        start.ArgumentList.Add("-I");
-        start.ArgumentList.Add("-S");
-        start.ArgumentList.Add(helper);
-        if (request != null)
-            start.ArgumentList.Add("--apply");
-        foreach (string argument in arguments) start.ArgumentList.Add(argument);
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
-        using Process process = Process.Start(start) ?? throw new InvalidOperationException("settings_unavailable");
-        using var killOnCancel = timeout.Token.Register(() =>
-        {
-            try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { }
-        });
+        ProbeTools = tools;
         try
         {
-            Task<(string Text, bool Overflow)> output = ReadBoundedAsync(process.StandardOutput, limit, timeout.Token);
-            Task<(string Text, bool Overflow)> error = ReadBoundedAsync(process.StandardError, 8192, timeout.Token);
-            if (request != null)
-                await process.StandardInput.WriteAsync(JsonSerializer.Serialize(request).AsMemory(), timeout.Token);
-            process.StandardInput.Close();
-            await process.WaitForExitAsync(timeout.Token);
-            var (json, overflow) = await output;
-            await error; // drain bounded, never display private exception/provider details
-            if (overflow || json.Length > limit)
-                throw new InvalidOperationException("settings_unavailable");
-            using JsonDocument doc = JsonDocument.Parse(json);
-            JsonElement result = doc.RootElement;
-            if (process.ExitCode != 0 || result.GetProperty("status").GetString() != "ok")
-            {
-                string? code = result.TryGetProperty("code", out var value) ? value.GetString() : null;
-                bool fixedValidation = code != null && (code.StartsWith("invalid_", StringComparison.Ordinal)
-                    || code.StartsWith("hotkey_conflict_", StringComparison.Ordinal))
-                    && code.Length <= 100 && code.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '.');
-                throw new InvalidOperationException(code is "settings_changed_reload" or "protected_config_manual" or "reload_busy" or "reload_capture_busy" or "reload_capture_unavailable" or "reload_disabled" or "stage_not_cancellable" || fixedValidation ? code : "settings_unavailable");
-            }
-            if (request != null && ProbeTools != null && ProbeAfterWrite is { } afterWrite)
-                await afterWrite().WaitAsync(timeout.Token);
-            return result.Clone();
+            JsonElement initial = await RunControlsAsync(null, CancellationToken.None);
+            JsonElement off = await RunControlsAsync(
+                new { revision = initial.GetProperty("revision").GetString(), changes = new { module_theme_enabled = false } },
+                CancellationToken.None);
+            JsonElement read = await RunControlsAsync(null, CancellationToken.None);
+            if (read.GetProperty("values").GetProperty("module_theme_enabled").GetBoolean())
+                throw new InvalidOperationException("probe_switch_reverted");
+            await RunControlsAsync(
+                new { revision = off.GetProperty("revision").GetString(), changes = new { module_theme_enabled = true } },
+                CancellationToken.None);
+
+            JsonElement prefs = await RunAsync(null, CancellationToken.None);
+            await RunAsync(
+                new { revision = prefs.GetProperty("revision").GetString(), changes = new { translate = new { target_language = "en" } } },
+                CancellationToken.None);
+            if ((await RunAsync(null, CancellationToken.None)).GetProperty("values").GetProperty("translate").GetProperty("target_language").GetString() != "en")
+                throw new InvalidOperationException("probe_preference_not_saved");
+
+            JsonElement config = await RunConfigurationAsync("theme", null, CancellationToken.None);
+            await RunConfigurationAsync(
+                "theme",
+                new { revision = config.GetProperty("revision").GetString(), changes = new Dictionary<string, object> { ["general.show_notification"] = true } },
+                CancellationToken.None);
+            if (!(await RunConfigurationAsync("theme", null, CancellationToken.None)).GetProperty("fields").EnumerateArray()
+                .First(field => field.GetProperty("key").GetString() == "general.show_notification").GetProperty("value").GetBoolean())
+                throw new InvalidOperationException("probe_config_not_saved");
+
+            HudLog.Line("settings-write-probe=passed controls=off+on preferences=readback module=readback scope=isolated mode=native");
         }
         finally
         {
-            if (!process.HasExited)
-            {
-                try { process.Kill(entireProcessTree: true); } catch { }
-            }
+            ProbeTools = null;
+            try { Directory.Delete(repo, recursive: true); } catch { }
         }
-    }
-
-    internal static async Task VerifyIsolatedWritesAsync()
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "tools", "axionbox_controls.py"))) directory = directory.Parent;
-        if (directory == null) throw new InvalidOperationException("probe_repo_missing");
-        string repo = Path.Combine(directory.FullName, ".tmp", "settings-native-write-" + Guid.NewGuid().ToString("N"));
-        string tools = Path.Combine(repo, "tools"); Directory.CreateDirectory(tools); Directory.CreateDirectory(Path.Combine(repo, "ahk"));
-        foreach (string file in new[] { "axionbox_preferences.py", "axionbox_controls.py", "axionbox_configuration.py", "configuration_schema.py", "axionbox_credentials.py", "axionbox_reload.py", "axionbox_capture_activity.py", "axionbox_settings_search.py" })
-            await File.WriteAllBytesAsync(Path.Combine(tools, file), await File.ReadAllBytesAsync(Path.Combine(directory.FullName, "tools", file)));
-        await File.WriteAllBytesAsync(Path.Combine(repo, "ahk", "shortcuts.ahk"), await File.ReadAllBytesAsync(Path.Combine(directory.FullName, "ahk", "shortcuts.ahk")));
-        foreach (string module in new[] { "translate", "tts", "theme-scheduler" })
-        { Directory.CreateDirectory(Path.Combine(tools, module)); await File.WriteAllTextAsync(Path.Combine(tools, module, "config.toml"), "# isolated probe; no credentials\n"); }
-        async Task<JsonElement> Run(string file, object? request, params string[] args) =>
-            await RunHelperAsync(file, request, CancellationToken.None, args, 262144, tools);
-        JsonElement initial = await Run("axionbox_controls.py", null);
-        JsonElement off = await Run("axionbox_controls.py", new { revision = initial.GetProperty("revision").GetString(), changes = new { module_theme_enabled = false } });
-        JsonElement read = await Run("axionbox_controls.py", null);
-        if (read.GetProperty("values").GetProperty("module_theme_enabled").GetBoolean()) throw new InvalidOperationException("probe_switch_reverted");
-        await Run("axionbox_controls.py", new { revision = off.GetProperty("revision").GetString(), changes = new { module_theme_enabled = true } });
-        JsonElement prefs = await Run("axionbox_preferences.py", null);
-        await Run("axionbox_preferences.py", new { revision = prefs.GetProperty("revision").GetString(), changes = new { translate = new { target_language = "en" } } });
-        if ((await Run("axionbox_preferences.py", null)).GetProperty("values").GetProperty("translate").GetProperty("target_language").GetString() != "en")
-            throw new InvalidOperationException("probe_preference_not_saved");
-        JsonElement config = await Run("axionbox_configuration.py", null, "--module", "theme");
-        await Run("axionbox_configuration.py", new { revision = config.GetProperty("revision").GetString(), changes = new Dictionary<string, object> { ["general.show_notification"] = true } }, "--module", "theme");
-        if (!(await Run("axionbox_configuration.py", null, "--module", "theme")).GetProperty("fields").EnumerateArray()
-            .First(field => field.GetProperty("key").GetString() == "general.show_notification").GetProperty("value").GetBoolean())
-            throw new InvalidOperationException("probe_config_not_saved");
-        HudLog.Line("settings-write-probe=passed controls=off+on preferences=readback module=readback scope=isolated");
     }
 }

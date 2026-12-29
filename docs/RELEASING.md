@@ -6,7 +6,7 @@
 
 ## 环境与首次安装
 
-当前发布验证环境为 Windows x64、AutoHotkey v2、Python 3.14、系统 Windows PowerShell 5.1；WinUI 源码构建使用 .NET 10 SDK，CI 固定为 10.0.404。RapidOCR 单独使用 Python 3.14 环境。新机器需先安装这些所需工具；首次构建会恢复 NuGet 包，Python 安装命令也需要网络。
+当前发布验证环境为 Windows x64、AutoHotkey v2、Python 3.14、系统 Windows PowerShell 5.1；WinUI 源码构建使用 .NET 10 SDK，CI 使用 10.0.x。RapidOCR 单独使用 Python 3.14 环境。新机器需先安装这些所需工具；首次构建会恢复 NuGet 包，Python 安装命令也需要网络。
 
 ```powershell
 Get-Command AutoHotkey.exe, python.exe, dotnet.exe, powershell.exe
@@ -99,7 +99,7 @@ PowerPolicy 源码或配置变化时，单独优雅重载已有任务：
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/power-policy/Restart-PowerPolicy.ps1
 ```
 
-该命令使用现有任务，不重装。首次需要电源策略或看护任务时，在管理员终端分别运行 `tools/power-policy/Install-PowerPolicy.ps1`、`tools/startup/Install-AxionBoxWatchdog.ps1`；电源安装会改变电源策略，非核心快捷键安装的必需步骤。登录快捷方式指向目标 checkout 的 `tools/startup/Toolbox-Launch.vbs`，具体说明见 [启动与部署](../tools/startup/README.md)。
+该命令使用现有任务，不重装。首次需要电源策略或看护任务时，在管理员终端分别运行 `tools/power-policy/Install-PowerPolicy.ps1`、`tools/startup/Install-AxionBoxWatchdog.ps1`；电源安装会改变电源策略，非核心快捷键安装的必需步骤。登录快捷方式 `AxionBox.lnk` 指向目标 checkout 的 `out\axionbox-bg.exe start`（可在设置中心「常规」页开关或由 `scripts/Install-AxionBox.ps1` 维护），具体说明见 [启动与部署](../tools/startup/README.md)。
 
 ## 回滚范围与步骤
 
@@ -134,7 +134,7 @@ python tools/diagnostics/doctor.py
 
 ## 合并与发布记录
 
-每次候选记录：提交 SHA、相对 `main` 的完整范围、对应 SHA 的 CI、干净 clone 报告、基础使用验收及剩余专项矩阵。草稿 PR 不等于合并或正式发布；本仓库没有自动发布安装包的流程。
+每次候选记录：提交 SHA、相对 `main` 的完整范围、对应 SHA 的 CI、干净 clone 报告、基础使用验收及剩余专项矩阵。草稿 PR 不等于合并或正式发布；本仓库提供 `.github/workflows/release-windows.yml`（支持 `workflow_dispatch` 预演与推送 `v*` Tag 自动构建、校验并发布 Windows x64 压缩包、`SHA256SUMS.txt` 与 Release Notes）。
 
 当前更新见 [2026-11-24 工具箱更新](releases/2026-11-24-toolbox.md)，后续方向见[更新计划](ROADMAP.md)。[文本工作流](releases/2026-11-22-text-workflow.md)和[基础可靠性](releases/2026-11-21-reliability.md)作为历史记录保留。本机配置、偏好文件、运行日志、模型、依赖环境和 `.tmp` 证据不作为发布附件；自动化报告只记录必要元数据。分享诊断使用 `doctor.py --bundle <新 ZIP 路径>`；`--output` 的普通本地报告仍含路径/PID，不应当作脱敏附件。
 

@@ -62,13 +62,16 @@ internal sealed partial class AxionBoxSettingsWindow
     StackPanel CreateTtsSherpaStatusCard()
     {
         var statusText = SettingsUi.Hint("正在检测离线神经语音状态…");
+        var cacheText = SettingsUi.Hint("原生音频缓存：检测中…");
         var pathHint = SettingsUi.Hint("模型目录：tools\\tts\\models\\sherpa（运行 python tools\\tts\\manage-sherpa-models.py --check 查看缺失项）");
         var feedback = SettingsUi.Hint("");
         feedback.Visibility = Visibility.Collapsed;
         var previewZhBtn = new Button { Content = "试听中文" };
         var previewEnBtn = new Button { Content = "试听英文" };
         var winrtPreviewBtn = new Button { Content = "本机语音试听 (WinRT)" };
+        var edgePreviewBtn = new Button { Content = "Edge Neural 试听" };
         var stopTtsBtn = new Button { Content = "停止朗读" };
+        var clearCacheBtn = new Button { Content = "清理 TTS 缓存" };
         var shutdownBtn = new Button { Content = "释放预热" };
         var refreshBtn = new Button { Content = "刷新状态" };
         var openBtn = new Button { Content = "打开模型目录" };
@@ -86,6 +89,10 @@ internal sealed partial class AxionBoxSettingsWindow
             var (running, pid, _, _) = ReadSherpaWorkerState(repo);
             string workerLabel = running ? $"运行中 (PID {pid})" : "未启动";
             statusText.Text = $"运行库：{(pkg ? "已安装" : "未安装")} · 模型文件：{(models ? "已就绪" : "待放置")} · 预热驻留：{workerLabel}";
+            var cacheStats = WindowsNativeTtsService.GetAudioCacheStats();
+            double mb = cacheStats.TotalBytes / (1024.0 * 1024.0);
+            cacheText.Text = $"原生音频缓存：{cacheStats.FileCount} 个文件 · {mb:F2} MB";
+            clearCacheBtn.IsEnabled = cacheStats.FileCount > 0;
             pathHint.Text = $"模型目录：{modelDir}（可运行 python tools\\tts\\manage-sherpa-models.py --check 检查或 --install-archive 安装）";
             shutdownBtn.IsEnabled = running;
         }
@@ -154,17 +161,39 @@ internal sealed partial class AxionBoxSettingsWindow
                 await FlushBeforeActionAsync();
                 string repo = RepoLocator.FindRepositoryRoot() ?? AppContext.BaseDirectory;
                 using var player = new NativeTtsPlayer();
-                await Task.Run(() => player.SpeakAsync(repo, "你好，这是 AxionBox 本机语音试听。", _lifetime.Token), _lifetime.Token);
+                await Task.Run(() => player.SpeakAsync(repo, "你好，这是 AxionBox 本机语音试听。", _lifetime.Token, engineOverride: "winrt"), _lifetime.Token);
                 SetFeedback("本机语音试听完成。");
             }
             catch (OperationCanceledException) { }
             catch (Exception ex) { SetFeedback("本机语音试听失败：" + ex.Message); }
-            finally { winrtPreviewBtn.IsEnabled = true; }
+            finally { winrtPreviewBtn.IsEnabled = true; UpdateStatus(); }
+        };
+        edgePreviewBtn.Click += async (_, _) =>
+        {
+            edgePreviewBtn.IsEnabled = false;
+            SetFeedback("正在使用 Edge Neural 语音试听…");
+            try
+            {
+                await FlushBeforeActionAsync();
+                string repo = RepoLocator.FindRepositoryRoot() ?? AppContext.BaseDirectory;
+                using var player = new NativeTtsPlayer();
+                await Task.Run(() => player.SpeakAsync(repo, "你好，这是 AxionBox Edge 神经语音试听。", _lifetime.Token, engineOverride: "edge"), _lifetime.Token);
+                SetFeedback("Edge Neural 语音试听完成。");
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { SetFeedback("Edge Neural 语音试听失败：" + ex.Message); }
+            finally { edgePreviewBtn.IsEnabled = true; UpdateStatus(); }
         };
         stopTtsBtn.Click += (_, _) =>
         {
             WindowsNativeTtsService.StopPlayback();
             SetFeedback("已停止朗读。");
+        };
+        clearCacheBtn.Click += (_, _) =>
+        {
+            int deleted = WindowsNativeTtsService.ClearAudioCache();
+            SetFeedback($"已清理 {deleted} 个原生 TTS 缓存文件。");
+            UpdateStatus();
         };
 
         shutdownBtn.Click += async (_, _) =>
@@ -217,16 +246,19 @@ internal sealed partial class AxionBoxSettingsWindow
         UpdateStatus();
         var primaryRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         primaryRow.Children.Add(winrtPreviewBtn);
+        primaryRow.Children.Add(edgePreviewBtn);
         primaryRow.Children.Add(stopTtsBtn);
         primaryRow.Children.Add(previewZhBtn);
         primaryRow.Children.Add(previewEnBtn);
-        primaryRow.Children.Add(shutdownBtn);
         var utilRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        utilRow.Children.Add(clearCacheBtn);
+        utilRow.Children.Add(shutdownBtn);
         utilRow.Children.Add(refreshBtn);
         utilRow.Children.Add(openBtn);
         var inner = new StackPanel { Spacing = 8 };
-        inner.Children.Add(new TextBlock { Text = "离线神经语音（Sherpa-ONNX）", FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+        inner.Children.Add(new TextBlock { Text = "语音试听与离线神经语音（Sherpa-ONNX）", FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
         inner.Children.Add(statusText);
+        inner.Children.Add(cacheText);
         inner.Children.Add(pathHint);
         inner.Children.Add(primaryRow);
         inner.Children.Add(utilRow);

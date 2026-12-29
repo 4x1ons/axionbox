@@ -306,6 +306,18 @@ public sealed class AxionBoxRpcServer : IDisposable
                     _ttsPlayer.Stop();
                     return JsonSerializer.Serialize(new { ok = true, stopped = true });
 
+                case "tts-cache-stats":
+                {
+                    var stats = WindowsNativeTtsService.GetAudioCacheStats();
+                    return JsonSerializer.Serialize(new { ok = true, fileCount = stats.FileCount, totalBytes = stats.TotalBytes });
+                }
+
+                case "tts-cache-clear":
+                {
+                    int deleted = WindowsNativeTtsService.ClearAudioCache();
+                    return JsonSerializer.Serialize(new { ok = true, deleted });
+                }
+
                 case "tts-speak":
                 {
                     string text = doc.RootElement.TryGetProperty("text", out var tEl) && tEl.ValueKind == JsonValueKind.String
