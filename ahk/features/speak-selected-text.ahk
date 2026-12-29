@@ -487,10 +487,10 @@ class SpeakSelectedText {
 
             cliExe := this.AudioCliExe()
             engine := this.ResolveConfiguredEngine()
-            if (engine = "winrt" && FileExist(cliExe)) {
+            if ((engine = "winrt" || engine = "edge" || engine = "auto") && FileExist(cliExe)) {
                 cmd := '"' cliExe '" tts speak --no-rpc --input-file "' task.inputFile '"'
                     . ' --request-id "' task.id '" --result-file "' task.resultFile '"'
-                this.Log("启动原生 WinRT 朗读 (长度: " StrLen(raw) ")")
+                this.Log("启动原生 TTS 朗读 engine=" engine " (长度: " StrLen(raw) ")")
             } else {
                 pythonExe := this.ResolvePython()
                 scriptPath := this.ResolveScript()

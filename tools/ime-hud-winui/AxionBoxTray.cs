@@ -5,6 +5,7 @@ using AxionBox.Core.Ops;
 using AxionBox.Core.Rgb;
 using AxionBox.Core.SystemInfra;
 using AxionBox.Core.Theme;
+using AxionBox.Core.Translate;
 using AxionBox.Core.Tts;
 using Microsoft.UI.Dispatching;
 using Windows.Graphics.Imaging;
@@ -20,6 +21,7 @@ internal sealed class AxionBoxTray : IDisposable
     const uint MF_STRING = 0x0000;
     const uint MF_GRAYED = 0x0001;
     const uint MF_CHECKED = 0x0008;
+    const uint MF_POPUP = 0x0010;
     const uint MF_SEPARATOR = 0x0800;
     readonly IntPtr _owner;
     readonly Action _openSettings;
@@ -260,6 +262,32 @@ internal sealed class AxionBoxTray : IDisposable
             AppendMenuW(menu, MF_STRING, new UIntPtr(22), "壁纸：下一张");
             AppendMenuW(menu, MF_STRING, new UIntPtr(23), "快速体检");
             AppendMenuW(menu, MF_STRING, new UIntPtr(24), "朗读：立即停止");
+
+            var recentEntries = TranslationHistoryService.Load().Entries
+                .OrderByDescending(e => e.Favorite)
+                .Take(5)
+                .ToList();
+            IntPtr historyMenu = CreatePopupMenu();
+            if (historyMenu != IntPtr.Zero)
+            {
+                if (recentEntries.Count == 0)
+                {
+                    AppendMenuW(historyMenu, MF_STRING | MF_GRAYED, UIntPtr.Zero, "暂无翻译历史");
+                }
+                else
+                {
+                    for (int i = 0; i < recentEntries.Count; i++)
+                    {
+                        var entry = recentEntries[i];
+                        string oneLine = entry.Source.Replace("\r", " ").Replace("\n", " ").Trim();
+                        if (oneLine.Length > 24) oneLine = oneLine[..24] + "…";
+                        AppendMenuW(historyMenu, MF_STRING, new UIntPtr((uint)(40 + i)), (entry.Favorite ? "★ " : "") + oneLine);
+                    }
+                }
+                if (!AppendMenuW(menu, MF_STRING | MF_POPUP, new UIntPtr((ulong)historyMenu.ToInt64()), "最近翻译记录"))
+                    DestroyMenu(historyMenu);
+            }
+
             AppendMenuW(menu, MF_SEPARATOR, UIntPtr.Zero, "");
             AppendMenuW(menu, MF_STRING, new UIntPtr(2), "隐藏主托盘图标");
             SetForegroundWindow(_owner);
@@ -276,6 +304,16 @@ internal sealed class AxionBoxTray : IDisposable
             else if (command == 22) _ = NextWallpaperFromMenuAsync();
             else if (command == 23) _ = RunDoctorFromMenuAsync();
             else if (command == 24) WindowsNativeTtsService.StopPlayback();
+            else if (command >= 40 && command < 40 + (uint)recentEntries.Count)
+            {
+                string result = recentEntries[(int)(command - 40)].Result;
+                if (Native.TryWriteClipboardUnicode(_owner, result))
+                {
+                    string preview = result.Replace("\r", " ").Replace("\n", " ").Trim();
+                    if (preview.Length > 36) preview = preview[..36] + "…";
+                    try { ToastService.Show("已复制译文", preview); } catch { }
+                }
+            }
         }
         finally { DestroyMenu(menu); }
     }

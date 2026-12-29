@@ -156,6 +156,8 @@ internal sealed partial class TranslationPanelHost
         _aiCts = cts;
         CancellationToken ct = cts.Token;
 
+        int nextTurn = (_followUpTurns.Count / 2) + 1;
+        _content.SetFollowUpStatus(nextTurn, busy: true);
         _content.SetResult(TranslationResult.FromExplicit("AI 追问处理中…"));
         long lastUiTick = 0;
         try
@@ -192,6 +194,11 @@ internal sealed partial class TranslationPanelHost
                     _followUpTurns.Add(("assistant", text));
                     while (_followUpTurns.Count > 8)
                         _followUpTurns.RemoveAt(0);
+                    _content.SetFollowUpStatus(_followUpTurns.Count / 2, busy: false);
+                }
+                else
+                {
+                    _content.SetFollowUpStatus(0, busy: false);
                 }
                 _result = ok ? TranslationResult.FromExplicit(text) : TranslationResult.Error(text);
                 _content.SetResult(_result);

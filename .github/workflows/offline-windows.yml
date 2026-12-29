@@ -34,7 +34,7 @@ jobs:
       - name: Build WinUI from source and run the non-UI self-test
         shell: powershell
         run: .\tools\ime-hud-winui\Build-ImeHud.ps1
-      - name: Build .NET 10 Toolbox solution and run self-tests
+      - name: Build .NET 10 AxionBox solution and run self-tests
         shell: powershell
         run: |
           dotnet build AxionBox.sln -c Release --nologo
@@ -65,3 +65,11 @@ jobs:
           $sherpaRaw = python tools\tts\manage-sherpa-models.py --check
           $sherpa = $sherpaRaw | ConvertFrom-Json
           if ($sherpa.status -notin @('missing', 'ready')) { throw "Unexpected sherpa model check schema" }
+          $ttsVoicesRaw = .\src\AxionBox.Cli\bin\x64\Release\net10.0-windows10.0.22621.0\win-x64\axionbox-cli.exe tts voices --no-rpc
+          $ttsVoices = $ttsVoicesRaw | ConvertFrom-Json
+          if (-not $ttsVoices.ok -or $null -eq $ttsVoices.voices) { throw "Unexpected tts voices schema" }
+          $ciZip = Join-Path $PWD '.tmp\ci-support-bundle.zip'
+          if (Test-Path -LiteralPath $ciZip) { Remove-Item -LiteralPath $ciZip -Force }
+          .\src\AxionBox.Cli\bin\x64\Release\net10.0-windows10.0.22621.0\win-x64\axionbox-cli.exe support-bundle --no-rpc --out $ciZip
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $ciZip -PathType Leaf)) { throw "support-bundle smoke failed" }
+          Remove-Item -LiteralPath $ciZip -Force

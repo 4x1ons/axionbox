@@ -147,4 +147,27 @@ public sealed partial class AxionBoxCoreTests
         Assert.Equal("edge", WindowsNativeTtsService.ResolveEffectiveEngine("auto", "Microsoft Yaoyao", []));
         Assert.Equal("sherpa", WindowsNativeTtsService.ResolveEffectiveEngine("sherpa", "Microsoft Yaoyao", voices));
     }
+
+    [Fact]
+    public void WindowsNativeTtsService_DiskCacheStoresRetrievesAndPrunesLru()
+    {
+        string cacheDir = Path.Combine(_tempRoot, "tts-lru-cache");
+        string k1 = WindowsNativeTtsService.ComputeCacheKey("winrt", "Yaoyao", "+0%", "+0Hz", "+0%", "one");
+        string k2 = WindowsNativeTtsService.ComputeCacheKey("winrt", "Yaoyao", "+0%", "+0Hz", "+0%", "two");
+        string k3 = WindowsNativeTtsService.ComputeCacheKey("winrt", "Yaoyao", "+0%", "+0Hz", "+0%", "three");
+
+        Assert.Null(WindowsNativeTtsService.TryReadAudioCache(cacheDir, k1, ".wav"));
+        WindowsNativeTtsService.WriteAudioCache(cacheDir, k1, ".wav", [1, 2, 3], maxFiles: 2);
+        File.SetLastWriteTimeUtc(Path.Combine(cacheDir, k1 + ".wav"), DateTime.UtcNow.AddMinutes(-10));
+        WindowsNativeTtsService.WriteAudioCache(cacheDir, k2, ".wav", [4, 5, 6], maxFiles: 2);
+        File.SetLastWriteTimeUtc(Path.Combine(cacheDir, k2 + ".wav"), DateTime.UtcNow.AddMinutes(-5));
+
+        Assert.Equal(new byte[] { 1, 2, 3 }, WindowsNativeTtsService.TryReadAudioCache(cacheDir, k1, ".wav"));
+        // k1 was just touched, so k2 is now the oldest entry and should be evicted when k3 is written.
+        WindowsNativeTtsService.WriteAudioCache(cacheDir, k3, ".wav", [7, 8, 9], maxFiles: 2);
+
+        Assert.NotNull(WindowsNativeTtsService.TryReadAudioCache(cacheDir, k1, ".wav"));
+        Assert.NotNull(WindowsNativeTtsService.TryReadAudioCache(cacheDir, k3, ".wav"));
+        Assert.Null(WindowsNativeTtsService.TryReadAudioCache(cacheDir, k2, ".wav"));
+    }
 }

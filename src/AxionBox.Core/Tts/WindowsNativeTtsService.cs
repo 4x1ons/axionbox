@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Security;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -166,6 +167,78 @@ public static partial class WindowsNativeTtsService
         EdgeNeuralTtsClient.StopMp3Playback();
     }
 
+    public static string ComputeCacheKey(string engine, string voice, string rate, string pitch, string volume, string text)
+    {
+        string raw = $"{engine}|{voice}|{rate}|{pitch}|{volume}|{text}";
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(raw))).ToLowerInvariant();
+    }
+
+    public static byte[]? TryReadAudioCache(string cacheDir, string key, string ext)
+    {
+        const int maxBytes = 8 * 1024 * 1024;
+        try
+        {
+            string normalizedExt = ext.StartsWith('.') ? ext : "." + ext;
+            string path = Path.Combine(cacheDir, key + normalizedExt);
+            if (!File.Exists(path)) return null;
+            var info = new FileInfo(path);
+            if (info.Length <= 0 || info.Length > maxBytes) return null;
+            byte[] data = File.ReadAllBytes(path);
+            try { File.SetLastWriteTimeUtc(path, DateTime.UtcNow); } catch { }
+            return data;
+        }
+        catch { return null; }
+    }
+
+    public static void WriteAudioCache(string cacheDir, string key, string ext, byte[] bytes, int maxFiles = 2000, int maxSizeMb = 100)
+    {
+        if (bytes.Length == 0 || bytes.Length > 8 * 1024 * 1024) return;
+        try
+        {
+            Directory.CreateDirectory(cacheDir);
+            string normalizedExt = ext.StartsWith('.') ? ext : "." + ext;
+            string target = Path.Combine(cacheDir, key + normalizedExt);
+            string tmp = $"{target}.tmp.{Environment.ProcessId}.{Guid.NewGuid():N}";
+            try
+            {
+                File.WriteAllBytes(tmp, bytes);
+                File.Move(tmp, target, overwrite: true);
+            }
+            finally
+            {
+                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+            }
+
+            PruneAudioCacheLru(cacheDir, Math.Clamp(maxFiles, 1, 100000), Math.Clamp(maxSizeMb, 1, 10240) * 1024L * 1024L);
+        }
+        catch { }
+    }
+
+    private static void PruneAudioCacheLru(string cacheDir, int maxFiles, long maxTotalBytes)
+    {
+        try
+        {
+            var files = new DirectoryInfo(cacheDir)
+                .EnumerateFiles()
+                .Where(f => !f.Name.Contains(".tmp.", StringComparison.OrdinalIgnoreCase)
+                    && (f.Extension.Equals(".wav", StringComparison.OrdinalIgnoreCase)
+                        || f.Extension.Equals(".mp3", StringComparison.OrdinalIgnoreCase)))
+                .OrderByDescending(f => f.LastWriteTimeUtc)
+                .ToList();
+
+            long total = 0;
+            for (int i = 0; i < files.Count; i++)
+            {
+                total += files[i].Length;
+                if (i >= maxFiles || total > maxTotalBytes)
+                {
+                    try { files[i].Delete(); } catch { }
+                }
+            }
+        }
+        catch { }
+    }
+
     internal static void PlayWavSync(byte[] wavBytes)
     {
         var handle = GCHandle.Alloc(wavBytes, GCHandleType.Pinned);
@@ -264,8 +337,10 @@ public sealed class NativeTtsPlayer : IDisposable
         var segments = WindowsNativeTtsService.SegmentByLanguage(text);
         if (segments.Count == 0) return;
 
-        var (enginePref, zhVoice, enVoice, rate, pitch, volume) = LoadTtsOptions(repoRoot);
+        var (enginePref, zhVoice, enVoice, rate, pitch, volume, maxFiles, maxSizeMb) = LoadTtsOptions(repoRoot);
         var localVoices = WindowsNativeTtsService.ListVoices();
+        string cacheDir = Path.Combine(RepoLocator.GetLocalAppDataRoot(), "tts-cache");
+
         foreach (var seg in segments)
         {
             ct.ThrowIfCancellationRequested();
@@ -276,28 +351,47 @@ public sealed class NativeTtsPlayer : IDisposable
                 string edgeVoice = !string.IsNullOrWhiteSpace(voice) && voice.Contains("Neural", StringComparison.OrdinalIgnoreCase)
                     ? voice
                     : (seg.IsChinese ? EdgeNeuralTtsClient.DefaultZhVoice : EdgeNeuralTtsClient.DefaultEnVoice);
-                byte[] mp3 = await EdgeNeuralTtsClient.SynthesizeMp3Async(seg.Text, edgeVoice, rate, pitch, volume, ct);
+                string key = WindowsNativeTtsService.ComputeCacheKey("edge", edgeVoice, rate, pitch, volume, seg.Text);
+                byte[]? mp3 = WindowsNativeTtsService.TryReadAudioCache(cacheDir, key, ".mp3");
+                if (mp3 == null)
+                {
+                    mp3 = await EdgeNeuralTtsClient.SynthesizeMp3Async(seg.Text, edgeVoice, rate, pitch, volume, ct);
+                    WindowsNativeTtsService.WriteAudioCache(cacheDir, key, ".mp3", mp3, maxFiles, maxSizeMb);
+                }
                 ct.ThrowIfCancellationRequested();
                 EdgeNeuralTtsClient.PlayMp3Sync(mp3, ct);
                 continue;
             }
             try
             {
-                byte[] wav = await WindowsNativeTtsService.SynthesizeWavAsync(seg.Text, voice, rate, pitch, volume, ct);
+                string voiceKey = voice ?? "";
+                string key = WindowsNativeTtsService.ComputeCacheKey("winrt", voiceKey, rate, pitch, volume, seg.Text);
+                byte[]? wav = WindowsNativeTtsService.TryReadAudioCache(cacheDir, key, ".wav");
+                if (wav == null)
+                {
+                    wav = await WindowsNativeTtsService.SynthesizeWavAsync(seg.Text, voice, rate, pitch, volume, ct);
+                    WindowsNativeTtsService.WriteAudioCache(cacheDir, key, ".wav", wav, maxFiles, maxSizeMb);
+                }
                 ct.ThrowIfCancellationRequested();
                 WindowsNativeTtsService.PlayWavSync(wav);
             }
             catch when (!ct.IsCancellationRequested && enginePref.Equals("auto", StringComparison.OrdinalIgnoreCase))
             {
                 string edgeVoice = seg.IsChinese ? EdgeNeuralTtsClient.DefaultZhVoice : EdgeNeuralTtsClient.DefaultEnVoice;
-                byte[] mp3 = await EdgeNeuralTtsClient.SynthesizeMp3Async(seg.Text, edgeVoice, rate, pitch, volume, ct);
+                string key = WindowsNativeTtsService.ComputeCacheKey("edge", edgeVoice, rate, pitch, volume, seg.Text);
+                byte[]? mp3 = WindowsNativeTtsService.TryReadAudioCache(cacheDir, key, ".mp3");
+                if (mp3 == null)
+                {
+                    mp3 = await EdgeNeuralTtsClient.SynthesizeMp3Async(seg.Text, edgeVoice, rate, pitch, volume, ct);
+                    WindowsNativeTtsService.WriteAudioCache(cacheDir, key, ".mp3", mp3, maxFiles, maxSizeMb);
+                }
                 ct.ThrowIfCancellationRequested();
                 EdgeNeuralTtsClient.PlayMp3Sync(mp3, ct);
             }
         }
     }
 
-    private static (string Engine, string? ZhVoice, string? EnVoice, string Rate, string Pitch, string Volume) LoadTtsOptions(string repoRoot)
+    private static (string Engine, string? ZhVoice, string? EnVoice, string Rate, string Pitch, string Volume, int MaxFiles, int MaxSizeMb) LoadTtsOptions(string repoRoot)
     {
         string engine = "auto";
         string? zhVoice = null;
@@ -305,6 +399,8 @@ public sealed class NativeTtsPlayer : IDisposable
         string rate = "+0%";
         string pitch = "+0Hz";
         string volume = "+0%";
+        int maxFiles = 2000;
+        int maxSizeMb = 100;
 
         try
         {
@@ -318,6 +414,8 @@ public sealed class NativeTtsPlayer : IDisposable
                 rate = cfg.GetString("rate", "+0%");
                 pitch = cfg.GetString("pitch", "+0Hz");
                 volume = cfg.GetString("volume", "+0%");
+                maxFiles = Math.Clamp((int)cfg.GetInt("cache.max_files", 2000), 1, 100000);
+                maxSizeMb = Math.Clamp((int)cfg.GetInt("cache.max_size_mb", 100), 1, 10240);
             }
         }
         catch { }
@@ -347,7 +445,7 @@ public sealed class NativeTtsPlayer : IDisposable
         }
         catch { }
 
-        return (engine, zhVoice, enVoice, rate, pitch, volume);
+        return (engine, zhVoice, enVoice, rate, pitch, volume, maxFiles, maxSizeMb);
     }
 
     public void Dispose()

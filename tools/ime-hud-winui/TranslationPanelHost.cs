@@ -113,7 +113,11 @@ internal sealed partial class TranslationPanelHost : IDisposable
         _content.HistoryEntrySelected += (_, pair) => LoadHistoryPair(pair.Source, pair.Result);
         _content.AiActionRequested += (_, action) => _ = RunAiActionAsync(action);
         _content.FollowUpSubmitted += (_, question) => _ = RunFollowUpAsync(question);
-        _content.ResetFollowUpRequested += (_, _) => _followUpTurns.Clear();
+        _content.ResetFollowUpRequested += (_, _) =>
+        {
+            _followUpTurns.Clear();
+            _content.SetFollowUpStatus(0, busy: false);
+        };
         _xamlSource.Content = _content.Root;
         ResizeIsland();
 

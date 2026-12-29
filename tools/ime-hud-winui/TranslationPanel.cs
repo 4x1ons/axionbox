@@ -280,6 +280,24 @@ internal sealed class TranslationPanel
             args.Handled = true;
         };
         _root.KeyboardAccelerators.Add(escape);
+
+        var openFollowUp = new KeyboardAccelerator
+        {
+            Key = (Windows.System.VirtualKey)191, // '/'
+            Modifiers = Windows.System.VirtualKeyModifiers.Control
+        };
+        openFollowUp.Invoked += (_, args) =>
+        {
+            if (_source.Ok)
+            {
+                SetPinned(true);
+                PinChanged?.Invoke(this, EventArgs.Empty);
+                _followUpBar.Visibility = Visibility.Visible;
+                _followUpInput.Focus(FocusState.Programmatic);
+                args.Handled = true;
+            }
+        };
+        _root.KeyboardAccelerators.Add(openFollowUp);
         SyncCopyButtons();
     }
 
@@ -328,6 +346,19 @@ internal sealed class TranslationPanel
     {
         _progress.Text = failed > 0 ? $"已完成 {completed}/{total} 段 · {failed} 段失败，可重试"
             : completed == total ? $"翻译完成 · {total} 段" : $"翻译进度 {completed}/{total} 段";
+        _progress.Visibility = Visibility.Visible;
+    }
+
+    public void SetFollowUpStatus(int turnCount, bool busy)
+    {
+        if (turnCount <= 0 && !busy)
+        {
+            _progress.Visibility = Visibility.Collapsed;
+            return;
+        }
+        _progress.Text = busy
+            ? $"第 {turnCount} 轮 AI 追问处理中…"
+            : $"已完成第 {turnCount} 轮 AI 追问（可继续输入或清空上下文）";
         _progress.Visibility = Visibility.Visible;
     }
 

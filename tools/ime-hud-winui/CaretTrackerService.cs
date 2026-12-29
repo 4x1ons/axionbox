@@ -94,6 +94,17 @@ internal sealed class CaretTrackerService : IDisposable
             }
         }
 
+        // 4. Native Win32 IMM32 composition window fallback for IME-aware editors/terminals.
+        foreach (IntPtr candidate in EnumerateMsaaCandidates(targetHwnd, targetRoot))
+        {
+            if (TryImmCaret(candidate, out x, out y, out height))
+            {
+                source = "imm-caret";
+                Record(targetRoot, x, y, height, source);
+                return true;
+            }
+        }
+
         return false;
     }
 
@@ -210,6 +221,30 @@ internal sealed class CaretTrackerService : IDisposable
         }
     }
 
+    private static bool TryImmCaret(IntPtr hwnd, out int x, out int y, out int height)
+    {
+        x = y = height = 0;
+        if (hwnd == IntPtr.Zero) return false;
+        IntPtr himc = ImmGetContext(hwnd);
+        if (himc == IntPtr.Zero) return false;
+        try
+        {
+            var form = new Native.COMPOSITIONFORM();
+            if (!ImmGetCompositionWindow(himc, ref form) || form.dwStyle == 0)
+                return false;
+            var pt = form.ptCurrentPos;
+            if (pt.X == 0 && pt.Y == 0) return false;
+            if (!ClientToScreen(hwnd, ref pt)) return false;
+            if (!IsInsideWindow(hwnd, pt.X, pt.Y)) return false;
+            x = pt.X;
+            y = pt.Y;
+            height = 20;
+            return true;
+        }
+        catch { return false; }
+        finally { ImmReleaseContext(hwnd, himc); }
+    }
+
     private static bool IsInsideWindow(IntPtr hwnd, int x, int y)
     {
         if (!GetWindowRect(hwnd, out Native.RECT rc)) return true;
@@ -272,4 +307,13 @@ internal sealed class CaretTrackerService : IDisposable
     [DllImport("oleacc.dll")]
     private static extern int AccessibleObjectFromWindow(
         IntPtr hwnd, int dwId, ref Guid riid, [MarshalAs(UnmanagedType.IUnknown)] out object? ppvObject);
+
+    [DllImport("imm32.dll")]
+    private static extern IntPtr ImmGetContext(IntPtr hWnd);
+
+    [DllImport("imm32.dll")]
+    private static extern bool ImmGetCompositionWindow(IntPtr hIMC, ref Native.COMPOSITIONFORM lpCompForm);
+
+    [DllImport("imm32.dll")]
+    private static extern bool ImmReleaseContext(IntPtr hWnd, IntPtr hIMC);
 }
