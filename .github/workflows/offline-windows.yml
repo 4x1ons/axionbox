@@ -22,10 +22,10 @@ jobs:
         run: |
           $zip = Join-Path $env:RUNNER_TEMP 'ahk-v2.zip'
           $dir = Join-Path $env:RUNNER_TEMP 'ahk-v2'
-          Invoke-WebRequest -Uri 'https://www.autohotkey.com/download/ahk-v2.zip' -OutFile $zip -UseBasicParsing
+          Invoke-WebRequest -Uri 'https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.35/AutoHotkey_2.0.35.zip' -OutFile $zip -UseBasicParsing
           Expand-Archive -Path $zip -DestinationPath $dir -Force
           $ahk = (Get-ChildItem -Path $dir -Recurse -Filter 'AutoHotkey64.exe' | Select-Object -First 1).FullName
-          if (-not $ahk) { throw 'AutoHotkey64.exe not found in ahk-v2.zip' }
+          if (-not $ahk) { throw 'AutoHotkey64.exe not found in AutoHotkey_2.0.35.zip' }
           & $ahk /ErrorStdOut /validate .\ahk\main.ahk
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Check JSON timestamp compatibility with PowerShell 7
