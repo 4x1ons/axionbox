@@ -126,7 +126,10 @@ public sealed partial class AxionBoxCoreTests : IDisposable
         })
         {
             string file = Path.Combine(_tempRoot, $"{name}.theme");
-            string content = "[Theme]\r\nDisplayName=中文主题\r\n[Control Panel\\Cursors]\r\nArrow=old.cur\r\nDefaultValue=Old\r\n";
+            string displayName = enc.GetString(enc.GetBytes("中文主题")) == "中文主题"
+                ? "中文主题"
+                : (enc.GetString(enc.GetBytes("Thème Français")) == "Thème Français" ? "Thème Français" : "CustomTheme");
+            string content = $"[Theme]\r\nDisplayName={displayName}\r\n[Control Panel\\Cursors]\r\nArrow=old.cur\r\nDefaultValue=Old\r\n";
             byte[] pre = withBom ? enc.GetPreamble() : [];
             byte[] body = enc.GetBytes(content);
             File.WriteAllBytes(file, [.. pre, .. body]);
@@ -136,7 +139,7 @@ public sealed partial class AxionBoxCoreTests : IDisposable
             var (detEnc, detPre) = CursorSchemeService.DetectThemeEncoding(after);
             Assert.Equal(pre.Length, detPre);
             string decoded = detEnc.GetString(after, detPre, after.Length - detPre);
-            Assert.Contains("DisplayName=中文主题", decoded);
+            Assert.Contains($"DisplayName={displayName}", decoded);
             Assert.Contains(@"Arrow=C:\Cursors\arrow.cur", decoded);
         }
     }

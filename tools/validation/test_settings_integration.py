@@ -21,7 +21,7 @@ import axionbox_reload as reload
 class SettingsIntegrationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
-        self.repo = Path(self.temp.name) / 'fixture with spaces'
+        self.repo = Path(self.temp.name).resolve() / 'fixture with spaces'
         for module, spec in config.MODULES.items():
             path = self.repo / spec['path']; path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(config.render(b'', module, {f['key']: f['default'] for f in spec['fields']}))
@@ -196,7 +196,7 @@ Write-Output 'PASS: fixed reload request and task ownership validation; no task 
         before=reload.state_path('result').read_bytes()
         # Hold the same per-checkout lease the worker uses; a duplicate launch must not
         # overwrite the running marker with a synthesized completion.
-        scope=hashlib.sha256(str(self.repo).lower().encode('utf-8')).hexdigest().upper()
+        scope=hashlib.sha256(str(self.repo.resolve()).lower().encode('utf-8')).hexdigest().upper()
         kernel32=ctypes.WinDLL('kernel32',use_last_error=True)
         kernel32.CreateMutexW.argtypes=[ctypes.c_void_p,ctypes.c_int,ctypes.c_wchar_p]
         kernel32.CreateMutexW.restype=ctypes.c_void_p

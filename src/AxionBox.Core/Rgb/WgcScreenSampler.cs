@@ -129,7 +129,8 @@ public sealed unsafe class WgcScreenSampler : IScreenSampler
             catch { }
             try
             {
-                if (ApiInformation.IsPropertyPresent("Windows.Graphics.Capture.GraphicsCaptureSession", "IsBorderRequired"))
+                if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348)
+                    && ApiInformation.IsPropertyPresent("Windows.Graphics.Capture.GraphicsCaptureSession", "IsBorderRequired"))
                     _session.IsBorderRequired = false;
             }
             catch { }
