@@ -92,7 +92,10 @@ internal sealed class AxionBoxTray : IDisposable
     {
         try
         {
-            string path = Path.Combine(AppContext.BaseDirectory, "Assets", "axionbox-logo.png");
+            string trayPath = Path.Combine(AppContext.BaseDirectory, "Assets", "axionbox-tray.png");
+            string path = File.Exists(trayPath)
+                ? trayPath
+                : Path.Combine(AppContext.BaseDirectory, "Assets", "axionbox-logo.png");
             byte[] png = await File.ReadAllBytesAsync(path);
             using var stream = new InMemoryRandomAccessStream();
             using (var writer = new DataWriter(stream))

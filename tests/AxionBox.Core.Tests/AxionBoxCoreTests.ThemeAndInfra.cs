@@ -95,4 +95,23 @@ public sealed partial class AxionBoxCoreTests
         Assert.False(res.Applied);
         Assert.Equal("module_disabled", res.Summary);
     }
+
+    [Fact]
+    public void ToastService_UsesAxionBoxAumidAndEscapesXml()
+    {
+        Assert.Equal("AxionBox", ToastService.DefaultAppId);
+        Assert.Equal("axionbox", ToastService.DefaultTag);
+        Assert.Equal("axionbox", ToastService.DefaultGroup);
+
+        string silentXml = ToastService.BuildToastXml("A & <B>", "Line \"1\"", silent: true);
+        Assert.Contains("&amp;", silentXml);
+        Assert.Contains("&lt;B&gt;", silentXml);
+        Assert.Contains("&quot;1&quot;", silentXml);
+        Assert.Contains("<audio silent=\"true\"/>", silentXml);
+
+        string loudXml = ToastService.BuildToastXml("Hi", "Body", silent: false);
+        Assert.DoesNotContain("<audio silent=\"true\"/>", loudXml);
+
+        _ = ToastService.EnsureAumidRegistered();
+    }
 }

@@ -1,6 +1,10 @@
 # Opt-in synthetic API/history test. Never reads unrelated notification content.
 $ErrorActionPreference='Stop'
-$appId='{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
+$appId='AxionBox'
+$aumidKey="HKCU:\Software\Classes\AppUserModelId\$appId"
+if(-not(Test-Path -LiteralPath $aumidKey)){New-Item -Path $aumidKey -Force | Out-Null}
+Set-ItemProperty -Path $aumidKey -Name 'DisplayName' -Value 'AxionBox' -Type String
+Set-ItemProperty -Path $aumidKey -Name 'IconBackgroundColor' -Value '0' -Type String
 $tag=[guid]::NewGuid().ToString('N').Substring(0,16)
 $group='tbx-validation'
 $posted=$false;$found=$false;$setting='unknown';$errorType='none';$hresult=0;$cleaned=$false;$phase='types'
@@ -8,7 +12,7 @@ try {
     $null=[Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime]
     $null=[Windows.Data.Xml.Dom.XmlDocument,Windows.Data.Xml.Dom.XmlDocument,ContentType=WindowsRuntime]
     $phase='xml';$xml=[Windows.Data.Xml.Dom.XmlDocument]::new()
-    $xml.LoadXml('<toast><visual><binding template="ToastGeneric"><text>Toolbox OCR validation</text><text>Fixed synthetic fixture; no banner.</text></binding></visual></toast>')
+    $xml.LoadXml('<toast><visual><binding template="ToastGeneric"><text>AxionBox OCR validation</text><text>Fixed synthetic fixture; no banner.</text></binding></visual></toast>')
     $toast=[Windows.UI.Notifications.ToastNotification]::new($xml)
     $toast.Tag=$tag;$toast.Group=$group;$toast.SuppressPopup=$true
     $phase='notifier';$notifier=[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($appId)

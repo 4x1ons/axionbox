@@ -41,7 +41,7 @@ internal static partial class Program
                 "audio" => HandleAudio(repo, sub),
                 "theme" => await HandleThemeAsync(repo, sub),
                 "capture" => await HandleCaptureAsync(repo, sub),
-                "toast" => HandleToast(sub),
+                "toast" => HandleToast(repo, sub),
                 "clipboard-save-image" => await HandleClipboardSaveImageAsync(sub),
                 "translate" => await HandleTranslateAsync(repo, sub),
                 "tts" => await HandleTtsAsync(repo, sub),

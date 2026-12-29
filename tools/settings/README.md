@@ -1,6 +1,6 @@
 # 工具箱设置中心
 
-通过 Raycast **AxionBox Settings**、翻译面板“更多操作 → 工具箱设置”或主托盘打开。窗口使用原生 WinUI `NavigationView` 和内置 `TitleBar`，左侧导航、右侧配置；彩色 L Logo 同时用于标题栏和任务栏。主托盘沿用任务栏主题对应的黑白图标，可在常规设置隐藏。
+通过 Raycast **AxionBox Settings**、翻译面板“更多操作 → 工具箱设置”或主托盘打开。窗口使用原生 WinUI `NavigationView` 和内置 `TitleBar`，左侧导航、右侧配置；彩色 AxionBox Logo 同时用于标题栏和任务栏。主托盘使用独立极简单色符号（`Assets/axionbox-tray.png`），按任务栏主题切换黑白，可在常规设置隐藏。
 
 ## 搜索设置
 

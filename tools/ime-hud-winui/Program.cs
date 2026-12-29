@@ -1,3 +1,4 @@
+using AxionBox.Core.SystemInfra;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Hosting;
@@ -56,6 +57,9 @@ internal static class Program
             HudLog.Line("self-test=" + code);
             return code;
         }
+
+        ToastService.TrySetProcessAppUserModelId();
+        ToastService.EnsureAumidRegistered();
 
         Native.TryEnablePerMonitorV2();
         HudLog.Line("dpi-ok");

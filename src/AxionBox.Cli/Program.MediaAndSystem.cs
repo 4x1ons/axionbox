@@ -242,11 +242,32 @@ internal static partial class Program
         return UnknownCommand("capture " + sub);
     }
 
-    private static int HandleToast(string[] args)
+    private static int HandleToast(string repo, string[] args)
     {
-        string title = GetOption(args, "--title") ?? (args.Length > 0 ? args[0] : "Toolbox");
+        string title = GetOption(args, "--title") ?? (args.Length > 0 ? args[0] : "AxionBox");
         string message = GetOption(args, "--message") ?? (args.Length > 1 ? args[1] : "");
         bool sound = args.Contains("--sound");
+        bool noRpc = args.Contains("--no-rpc", StringComparer.OrdinalIgnoreCase);
+
+        if (!noRpc)
+        {
+            var (connected, json) = ToolboxRpcClient.TryCallPayload(
+                repo,
+                new { cmd = "toast", title, message, silent = !sound },
+                connectTimeoutMs: 150,
+                readTimeoutMs: 1500);
+            if (connected && !string.IsNullOrWhiteSpace(json))
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(json);
+                    if (doc.RootElement.TryGetProperty("ok", out var okEl) && okEl.ValueKind == JsonValueKind.True)
+                        return 0;
+                }
+                catch { }
+            }
+        }
+
         return ToastService.Show(title, message, silent: !sound) ? 0 : 1;
     }
 

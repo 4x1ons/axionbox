@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>AxionBox.Cli</RootNamespace>
     <AssemblyName>axionbox-cli</AssemblyName>
+    <ApplicationIcon>..\..\tools\ime-hud-winui\Assets\axionbox.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\AxionBox.Core\AxionBox.Core.csproj" />

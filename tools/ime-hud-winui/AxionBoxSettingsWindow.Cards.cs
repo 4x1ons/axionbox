@@ -46,6 +46,7 @@ internal sealed partial class AxionBoxSettingsWindow
                         + $"$s.TargetPath='{bgExe.Replace("'", "''")}';"
                         + "$s.Arguments='start';"
                         + $"$s.WorkingDirectory='{repo.Replace("'", "''")}';"
+                        + $"$s.IconLocation='{bgExe.Replace("'", "''")},0';"
                         + "$s.WindowStyle=7;$s.Save()";
                     var psi = new ProcessStartInfo
                     {

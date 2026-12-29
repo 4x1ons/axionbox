@@ -4,7 +4,7 @@
 
 `ImeHudWinUi.exe --settings` 打开原生 WinUI 设置窗口，采用内置 TitleBar、左侧 NavigationView 和右侧原生编辑控件。十一个分类中翻译和朗读各自合并基础、高级选项；翻译页提供不回显的本机厂商密钥入口。修改自动保存，标题旁“默认”恢复当前页且保留凭证；需要重新应用的模块在左栏底部显示“重载”。详见 [设置中心](../settings/README.md)。
 
-保存串行执行、带修订检查，保留输入和跨页草稿；关闭前提交待保存内容。所有窗口与主托盘沿用现有 WinUI Dispatcher，彩色 Logo 用于标题栏/任务栏，主托盘按任务栏主题切换黑白。
+保存串行执行、带修订检查，保留输入和跨页草稿；关闭前提交待保存内容。所有窗口与主托盘沿用现有 WinUI Dispatcher，彩色 Logo 用于标题栏/任务栏，主托盘使用独立极简单色符号（`Assets/axionbox-tray.png`）按任务栏主题切换黑白。
 
 显式 `--settings-lifecycle-test` 只读巡检十一页、编辑器、三宽度布局与两轮窗口关闭；`--settings-write-test` 检查 apphost 的隔离写权限；`--settings-autosave-test` 在独立仓库内用固定假凭证验证自动保存、跨页默认恢复和系统关闭前保存。测试不调用真实云服务/硬件，不占用常驻 HUD 互斥体。DispatcherShutdownMode 为 OnExplicitShutdown，关闭设置不结束 HUD。
 

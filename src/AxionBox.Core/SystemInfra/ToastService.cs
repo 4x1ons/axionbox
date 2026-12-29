@@ -1,4 +1,7 @@
+using System.Runtime.InteropServices;
 using System.Security;
+using AxionBox.Core.Config;
+using Microsoft.Win32;
 using Windows.Data.Xml.Dom;
 using Windows.UI.Notifications;
 
@@ -6,29 +9,136 @@ namespace AxionBox.Core.SystemInfra;
 
 /// <summary>
 /// Native WinRT toast notifications (&lt;50ms, zero PowerShell cold-start, zero temp .ps1 runner files).
-/// Replaces `shared/notify/toast.ps1` and `tools/raycast-scripts/_lib/notify.ps1`.
+/// Uses the dedicated `AxionBox` AUMID instead of PowerShell's AUMID so Windows displays AxionBox's
+/// own brand name and icon.
 /// </summary>
 public static class ToastService
 {
-    private const string DefaultAppId =
-        @"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe";
+    public const string DefaultAppId = "AxionBox";
+    public const string DefaultTag = "axionbox";
+    public const string DefaultGroup = "axionbox";
 
-    public static bool Show(string title, string message, bool silent = true, string? appId = null)
+    private const string AumidRegistrySubKey = @"Software\Classes\AppUserModelId\" + DefaultAppId;
+    private static int s_registered;
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
+
+    public static bool TrySetProcessAppUserModelId(string appId = DefaultAppId)
     {
         try
         {
-            string safeTitle = SecurityElement.Escape(title ?? string.Empty) ?? string.Empty;
-            string safeMessage = SecurityElement.Escape(message ?? string.Empty) ?? string.Empty;
-            string audioTag = silent ? "<audio silent=\"true\"/>" : "";
-            string xmlText =
-                $"<toast duration=\"short\"><visual><binding template=\"ToastGeneric\">" +
-                $"<text>{safeTitle}</text><text>{safeMessage}</text>" +
-                $"</binding></visual>{audioTag}</toast>";
+            return SetCurrentProcessExplicitAppUserModelID(appId) == 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static string? EnsureAumidRegistered(string? iconSourcePath = null)
+    {
+        try
+        {
+            string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string? stagedIconPath = !string.IsNullOrWhiteSpace(localAppData)
+                ? Path.Combine(localAppData, "axionbox", "axionbox-logo.png")
+                : null;
+
+            string? sourcePath = ResolveIconSourcePath(iconSourcePath);
+            if (!string.IsNullOrWhiteSpace(sourcePath) && !string.IsNullOrWhiteSpace(stagedIconPath))
+            {
+                try
+                {
+                    string? stageDir = Path.GetDirectoryName(stagedIconPath);
+                    if (!string.IsNullOrWhiteSpace(stageDir))
+                        Directory.CreateDirectory(stageDir);
+
+                    bool shouldCopy = !File.Exists(stagedIconPath);
+                    if (!shouldCopy)
+                    {
+                        var srcInfo = new FileInfo(sourcePath);
+                        var dstInfo = new FileInfo(stagedIconPath);
+                        shouldCopy = srcInfo.Length != dstInfo.Length
+                            || srcInfo.LastWriteTimeUtc != dstInfo.LastWriteTimeUtc;
+                    }
+                    if (shouldCopy)
+                        File.Copy(sourcePath, stagedIconPath, overwrite: true);
+                }
+                catch
+                {
+                    // Concurrent readers or locked icon file must not break notifications.
+                }
+            }
+
+            string? iconUri = !string.IsNullOrWhiteSpace(stagedIconPath) && File.Exists(stagedIconPath)
+                ? stagedIconPath
+                : (!string.IsNullOrWhiteSpace(sourcePath) && File.Exists(sourcePath) ? sourcePath : null);
+
+            using RegistryKey? key = Registry.CurrentUser.CreateSubKey(AumidRegistrySubKey, writable: true);
+            if (key != null)
+            {
+                key.SetValue("DisplayName", "AxionBox", RegistryValueKind.String);
+                key.SetValue("IconBackgroundColor", "0", RegistryValueKind.String);
+                if (!string.IsNullOrWhiteSpace(iconUri))
+                    key.SetValue("IconUri", iconUri, RegistryValueKind.String);
+            }
+
+            return iconUri;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public static string BuildToastXml(string title, string message, bool silent = true)
+    {
+        string safeTitle = SecurityElement.Escape(title ?? string.Empty) ?? string.Empty;
+        string safeMessage = SecurityElement.Escape(message ?? string.Empty) ?? string.Empty;
+        string audioTag = silent ? "<audio silent=\"true\"/>" : "";
+        return
+            $"<toast duration=\"short\"><visual><binding template=\"ToastGeneric\">" +
+            $"<text>{safeTitle}</text><text>{safeMessage}</text>" +
+            $"</binding></visual>{audioTag}</toast>";
+    }
+
+    public static bool Show(
+        string title,
+        string message,
+        bool silent = true,
+        string? appId = null,
+        string? tag = DefaultTag,
+        string? group = DefaultGroup)
+    {
+        try
+        {
+            string resolvedAppId = string.IsNullOrWhiteSpace(appId) ? DefaultAppId : appId;
+            if (string.Equals(resolvedAppId, DefaultAppId, StringComparison.OrdinalIgnoreCase)
+                && Interlocked.Exchange(ref s_registered, 1) == 0)
+            {
+                EnsureAumidRegistered();
+            }
 
             var doc = new XmlDocument();
-            doc.LoadXml(xmlText);
+            doc.LoadXml(BuildToastXml(title, message, silent));
             var toast = new ToastNotification(doc);
-            var notifier = ToastNotificationManager.CreateToastNotifier(appId ?? DefaultAppId);
+            if (!string.IsNullOrEmpty(tag))
+                toast.Tag = tag;
+            if (!string.IsNullOrEmpty(group))
+            {
+                toast.Group = group;
+                try
+                {
+                    ToastNotificationManager.History.RemoveGroup(group, resolvedAppId);
+                }
+                catch
+                {
+                    // Ignore history cleanup failures on restricted environments.
+                }
+            }
+
+            var notifier = ToastNotificationManager.CreateToastNotifier(resolvedAppId);
             notifier.Show(toast);
             return true;
         }
@@ -36,5 +146,25 @@ public static class ToastService
         {
             return false;
         }
+    }
+
+    private static string? ResolveIconSourcePath(string? explicitPath)
+    {
+        if (!string.IsNullOrWhiteSpace(explicitPath) && File.Exists(explicitPath))
+            return explicitPath;
+
+        string baseAsset = Path.Combine(AppContext.BaseDirectory, "Assets", "axionbox-logo.png");
+        if (File.Exists(baseAsset))
+            return baseAsset;
+
+        string? repoRoot = RepoLocator.FindRepositoryRoot();
+        if (!string.IsNullOrWhiteSpace(repoRoot))
+        {
+            string repoAsset = Path.Combine(repoRoot, "tools", "ime-hud-winui", "Assets", "axionbox-logo.png");
+            if (File.Exists(repoAsset))
+                return repoAsset;
+        }
+
+        return null;
     }
 }

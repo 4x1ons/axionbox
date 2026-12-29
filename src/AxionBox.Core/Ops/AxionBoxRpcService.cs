@@ -7,6 +7,7 @@ using AxionBox.Core.Audio;
 using AxionBox.Core.Config;
 using AxionBox.Core.Ocr;
 using AxionBox.Core.Rgb;
+using AxionBox.Core.SystemInfra;
 using AxionBox.Core.Theme;
 using AxionBox.Core.Translate;
 using AxionBox.Core.Tts;
@@ -256,6 +257,19 @@ public sealed class AxionBoxRpcServer : IDisposable
 
                 case "doctor":
                     return AxionBoxDoctorService.ToJson(AxionBoxDoctorService.Run(_repoRoot, probeRpc: false));
+
+                case "toast":
+                {
+                    string title = doc.RootElement.TryGetProperty("title", out var tEl) && tEl.ValueKind == JsonValueKind.String
+                        ? tEl.GetString() ?? "AxionBox"
+                        : "AxionBox";
+                    string message = doc.RootElement.TryGetProperty("message", out var mEl) && mEl.ValueKind == JsonValueKind.String
+                        ? mEl.GetString() ?? ""
+                        : "";
+                    bool silent = !doc.RootElement.TryGetProperty("silent", out var sEl) || sEl.ValueKind != JsonValueKind.False;
+                    bool ok = ToastService.Show(title, message, silent);
+                    return JsonSerializer.Serialize(new { ok });
+                }
 
                 case "rgb-status":
                     return new RgbAmbientService(_repoRoot).GetStatusJson();

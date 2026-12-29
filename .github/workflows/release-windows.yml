@@ -84,6 +84,8 @@ jobs:
             'out\CursorSizeHost.exe',
             'out\power-policy\PowerPolicyHost.exe',
             'tools\ime-hud-winui\out\ImeHudWinUi.exe',
+            'tools\ime-hud-winui\out\Assets\axionbox-logo.png',
+            'tools\ime-hud-winui\out\Assets\axionbox-tray.png',
             'ahk\main.ahk',
             'scripts\Install-AxionBox.ps1'
           )) {

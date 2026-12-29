@@ -20,6 +20,7 @@ internal static class Program
     public static int Main(string[] args)
     {
         try { SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch { }
+        ToastService.TrySetProcessAppUserModelId();
         string repo = RepoLocator.FindRepositoryRoot() ?? AppContext.BaseDirectory;
         if (args.Length == 0 || args[0].Equals("watchdog", StringComparison.OrdinalIgnoreCase))
             return new WatchdogService(repo).RunWatchdogCycle();

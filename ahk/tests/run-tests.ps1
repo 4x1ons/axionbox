@@ -519,11 +519,12 @@ ExitApp 0
   foreach ($module in @(
     @{ Dir = (Join-Path $raycastRoot 'ocr'); Pattern = 'test_*.py'; Label = 'OCR offline behavior and host tests' },
     @{ Dir = $rgbRoot; Pattern = 'test_runtime.py'; Label = 'RGB offline runtime tests' }
-    @{ Dir = (Join-Path $repoRoot 'tools\validation'); Pattern = 'test_*.py'; Label = 'clean snapshot isolation tests' }
+    @{ Dir = (Join-Path $repoRoot 'tools\validation'); Pattern = 'test_*.py'; Label = 'clean snapshot isolation tests'; TimeoutSeconds = 360 }
   )) {
+    $modTimeout = if ($module.ContainsKey('TimeoutSeconds')) { $module.TimeoutSeconds } else { 180 }
     Invoke-CheckedProcess -FilePath $pythonCommand.Source -Arguments @(
-      '-m', 'unittest', 'discover', '-s', $module.Dir, '-p', $module.Pattern, '-v'
-    ) -Label $module.Label
+      '-S', '-m', 'unittest', 'discover', '-s', $module.Dir, '-p', $module.Pattern, '-v'
+    ) -Label $module.Label -TimeoutSeconds $modTimeout
   }
 
   $startInfo = [System.Diagnostics.ProcessStartInfo]::new()

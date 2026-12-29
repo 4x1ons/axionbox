@@ -10,7 +10,7 @@ function Get-ImeHudSourceHash
   $ProjectDir = [IO.Path]::GetFullPath($ProjectDir).TrimEnd('\')
   $sourceFiles = @(Get-ChildItem -LiteralPath $ProjectDir -Recurse -File -ErrorAction Stop |
       Where-Object {
-        $_.Extension -in @('.cs', '.xaml', '.csproj', '.manifest', '.png') -and
+        $_.Extension -in @('.cs', '.xaml', '.csproj', '.manifest', '.png', '.ico') -and
         ('\' + $_.FullName.Substring($ProjectDir.Length).TrimStart('\')) -notmatch '\\(bin|obj|out|test-out)\\'
       } | Sort-Object FullName)
   if ($sourceFiles.Count -eq 0)

@@ -13,6 +13,7 @@
     <RootNamespace>AxionBox.ImeHudWinUi</RootNamespace>
     <AssemblyName>ImeHudWinUi</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\axionbox.ico</ApplicationIcon>
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
@@ -39,6 +40,7 @@
     <ApplicationDefinition Include="App.xaml" />
     <Page Remove="App.xaml" />
     <Content Include="Assets\axionbox-logo.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Assets\axionbox-tray.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- unpackaged WinUI 查 ms-appx 主题需要 exe 旁边的 resources.pri。 -->
