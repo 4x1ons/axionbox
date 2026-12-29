@@ -183,7 +183,7 @@ if (-not $SyncPowerPolicyOnly) {
         try {
             $shell = New-Object -ComObject WScript.Shell
             $lnk = $shell.CreateShortcut($startupLnk)
-            if ($lnk.TargetPath -like '*wscript.exe' -or $lnk.Arguments -like '*Toolbox-Launch.vbs*') {
+            if ($lnk.TargetPath -like '*wscript.exe' -or $lnk.Arguments -like '*Toolbox-Launch.vbs*' -or ($lnk.TargetPath -like '*toolbox-bg.exe' -and ($lnk.TargetPath -ine $bgExe -or $lnk.WorkingDirectory -ine $repoRoot))) {
                 $lnk.TargetPath = $bgExe
                 $lnk.Arguments = 'start'
                 $lnk.WorkingDirectory = $repoRoot

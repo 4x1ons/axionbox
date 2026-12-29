@@ -4,7 +4,7 @@
 # @raycast.title Fix RDP Clipboard Prompt (admin)
 # @raycast.mode silent
 # @raycast.platform windows
-# @raycast.packageName Lat3ncy Toolbox
+# @raycast.packageName AxionBox
 # @raycast.description Roll back the April 2026 RDP redirection warning / clipboard isolation
 # @raycast.icon 🔐
 

@@ -1,4 +1,4 @@
-# lat3ncy-scripts-toolbox / tools/power-policy/config.toml
+# axionbox / tools/power-policy/config.toml
 #
 # 修改后重新启动 PowerPolicy 任务；常驻进程在启动时读取本文件。
 # 单位统一为「秒」，0 表示「永不」。

@@ -4,7 +4,7 @@
 # @raycast.title Upgrade System Packages
 # @raycast.mode fullOutput
 # @raycast.platform windows
-# @raycast.packageName Lat3ncy Toolbox
+# @raycast.packageName AxionBox
 # @raycast.description Upgrade Scoop and Winget packages with Scoop cleanup and cache purge
 # @raycast.icon 📦
 # @raycast.argument1 { "type": "dropdown", "placeholder": "Mode (default: all)", "optional": true, "data": [{"title": "All (Scoop 升级清理 + Winget)", "value": "all"}, {"title": "Terminal (在 Windows Terminal 中运行)", "value": "terminal"}, {"title": "Check (仅检查可升级清单)", "value": "check"}, {"title": "Scoop Only (升级并清理)", "value": "scoop"}, {"title": "Winget Only (静默升级)", "value": "winget"}, {"title": "Clean Scoop (仅清理旧版与缓存)", "value": "clean"}] }

@@ -4,7 +4,7 @@
 # @raycast.title Connect RDP Profile
 # @raycast.mode silent
 # @raycast.platform windows
-# @raycast.packageName Lat3ncy Toolbox
+# @raycast.packageName AxionBox
 # @raycast.description Open a configured RDP profile from resources/rdp/profiles.toml with Win11 clipboard consent and optional fullscreen
 # @raycast.icon 🖥️
 # @raycast.argument1 { "type": "text", "placeholder": "Profile name (default from profiles.toml)", "optional": true }

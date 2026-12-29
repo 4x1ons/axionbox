@@ -4,7 +4,7 @@
 # @raycast.title Reload IME HUD
 # @raycast.mode silent
 # @raycast.platform windows
-# @raycast.packageName Lat3ncy Toolbox
+# @raycast.packageName AxionBox
 # @raycast.description Rebuild anchor-locator + WinUI HUD, restart both, keep AHK in sync
 # @raycast.icon 🧭
 

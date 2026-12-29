@@ -4,7 +4,7 @@
 # @raycast.title Deploy Toolbox
 # @raycast.mode fullOutput
 # @raycast.platform windows
-# @raycast.packageName Lat3ncy Toolbox
+# @raycast.packageName AxionBox
 # @raycast.description Build, test, and deploy Toolbox + WinUI (auto-syncs PowerPolicyHost only if changed)
 # @raycast.icon 🚀
 

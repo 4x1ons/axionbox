@@ -4,7 +4,7 @@
 # @raycast.title Next Wallpaper
 # @raycast.mode silent
 # @raycast.platform windows
-# @raycast.packageName Lat3ncy Toolbox
+# @raycast.packageName AxionBox
 # @raycast.description Switch desktop and lock screen to the next image in the wallpaper pool
 # @raycast.icon 🖼️
 

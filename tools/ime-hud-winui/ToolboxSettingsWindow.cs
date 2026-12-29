@@ -234,11 +234,11 @@ internal sealed partial class ToolboxSettingsWindow : Window
     UIElement CreateBrandHeader()
     {
         var logo = new Image { Width = 32, Height = 32 };
-        AutomationProperties.SetName(logo, "lat3ncy 工具箱 Logo");
+        AutomationProperties.SetName(logo, "AxionBox 工具箱 Logo");
         logo.ImageOpened += (_, _) => _brandLogoLoaded = true;
         logo.ImageFailed += (_, _) => HudLog.Line("settings-brand-logo=failed");
         logo.Source = new BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", "toolbox-logo.png")));
-        _brandName.Children.Add(new TextBlock { Text = "lat3ncy", FontSize = 18 });
+        _brandName.Children.Add(new TextBlock { Text = "AxionBox", FontSize = 18 });
         _brandName.Children.Add(new TextBlock { Text = "工具箱设置", FontSize = 12 });
         var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(8, 12, 8, 16) };
         panel.Children.Add(logo); panel.Children.Add(_brandName); return panel;

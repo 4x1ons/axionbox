@@ -4,7 +4,7 @@
 # @raycast.title Screenshot
 # @raycast.mode silent
 # @raycast.platform windows
-# @raycast.packageName Lat3ncy Toolbox
+# @raycast.packageName AxionBox
 # @raycast.description Take a Snipping Tool screenshot and copy the result to the clipboard
 # @raycast.icon 📷
 

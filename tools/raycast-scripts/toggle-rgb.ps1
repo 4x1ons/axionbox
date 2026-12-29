@@ -4,7 +4,7 @@
 # @raycast.title Toggle RGB Lights
 # @raycast.mode silent
 # @raycast.platform windows
-# @raycast.packageName Lat3ncy Toolbox
+# @raycast.packageName AxionBox
 # @raycast.description Toggle Gigabyte fan + Hi75 lights. Ambient stays running.
 # @raycast.icon 💡
 

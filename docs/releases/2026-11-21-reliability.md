@@ -2,7 +2,7 @@
 
 > 历史发布记录，保留当时的验证边界。当前功能和更新步骤见[最新更新](2026-11-24-toolbox.md)及[安装指南](../RELEASING.md)。
 
-分支 `codex/reliability-baseline-20261120`，目标 `main`；当前合并状态以 [PR #2](https://github.com/darkings/lat3ncy-scripts-toolbox/pull/2) 为准。本文记录候选范围与合并前验证，未创建正式 tag 或 GitHub Release。
+分支 `codex/reliability-baseline-20261120`，目标 `main`；当前合并状态以 [PR #2](https://github.com/4x1ons/axionbox/pull/2) 为准。本文记录候选范围与合并前验证，未创建正式 tag 或 GitHub Release。
 
 ## 相对 main 的范围
 
@@ -34,7 +34,7 @@
 | --- | --- |
 | 用户基础实测 | 2026-11-21 用户明确确认 OCR、翻译和朗读均正常；不扩大为所有异常路径或设备场景通过 |
 | 离线行为 | 合并前修复后的 97 项 Python 测试通过；PowerShell AST/BOM、启动/身份、部署回滚、主题入口及来源验证通过。机器不同可能导致 AST 文件计数不同 |
-| 远端代码基线 | `503d22c` 的 offline 与 winui 两个 job 均通过：[Actions](https://github.com/darkings/lat3ncy-scripts-toolbox/actions/runs/44844468943)。最终文档提交的结果以 PR 检查为准 |
+| 远端代码基线 | `503d22c` 的 offline 与 winui 两个 job 均通过：[Actions](https://github.com/4x1ons/axionbox/actions/runs/44844468943)。最终文档提交的结果以 PR 检查为准 |
 | 本机运行快照 | 统一诊断返回 `ok`：AHK/HUD/光标助手/PowerPolicy running；三模块解释器/依赖元数据正常。证据 `.tmp/diagnostics/20261121-report.json`，仅本机保留 |
 | 干净候选 clone | 2026-11-21 使用 HEAD 配置基线、无旧 out/obj/venv 的含空格路径 clone，通过离线套件、两助手来源构建、WinUI 源码构建及 AHK 完整套件。证据 `.tmp/validation/20261121-release-review/report.json` |
 | 真实模块探针 | OCR 模型文字/空白、通知 API；TTS 本地/在线文件、受管任务与取消；7397 UTF-16 单元面板协议复制等已有实测。范围见 [验证文档](../../tools/validation/README.md) |

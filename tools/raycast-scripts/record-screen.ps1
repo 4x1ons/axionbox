@@ -4,7 +4,7 @@
 # @raycast.title Screen Record
 # @raycast.mode silent
 # @raycast.platform windows
-# @raycast.packageName Lat3ncy Toolbox
+# @raycast.packageName AxionBox
 # @raycast.description Start a Snipping Tool screen recording and select the area
 # @raycast.icon 🎥
 

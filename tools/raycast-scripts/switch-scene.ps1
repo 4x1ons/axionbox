@@ -4,8 +4,8 @@
 # @raycast.title Switch Toolbox Scene
 # @raycast.mode silent
 # @raycast.platform windows
-# @raycast.packageName Lat3ncy Toolbox
-# @raycast.description Switch Lat3ncy Toolbox scene profile (Work / Presentation / Gaming / Restore)
+# @raycast.packageName AxionBox
+# @raycast.description Switch AxionBox scene profile (Work / Presentation / Gaming / Restore)
 # @raycast.icon 🎭
 # @raycast.argument1 { "type": "dropdown", "placeholder": "Scene", "data": [{"title": "Work (工作)", "value": "work"}, {"title": "Presentation (演示)", "value": "presentation"}, {"title": "Gaming (游戏)", "value": "gaming"}, {"title": "Restore (恢复切换前)", "value": "restore"}] }
 

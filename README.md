@@ -1,4 +1,4 @@
-# lat3ncy-scripts-toolbox
+# AxionBox
 
 一套 Windows 日常工具：用快捷键完成翻译、朗读、截图识别、音频切换和窗口操作，也可通过 Raycast 调用。
 

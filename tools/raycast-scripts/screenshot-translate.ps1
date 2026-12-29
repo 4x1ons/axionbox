@@ -3,7 +3,7 @@
 # @raycast.title Screenshot Translate
 # @raycast.mode silent
 # @raycast.platform windows
-# @raycast.packageName Lat3ncy Toolbox
+# @raycast.packageName AxionBox
 # @raycast.description Capture a region, translate it, then optionally read the translation
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot '_lib\settings.ps1')

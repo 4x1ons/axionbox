@@ -5,7 +5,7 @@
 # @raycast.mode silent
 # @raycast.timeout 90000
 # @raycast.platform windows
-# @raycast.packageName Lat3ncy Toolbox
+# @raycast.packageName AxionBox
 # @raycast.description Screenshot, OCR text, copy to clipboard and show a system toast
 # @raycast.icon 🧠
 

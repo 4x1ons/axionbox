@@ -3,7 +3,7 @@
 # @raycast.title Toolbox Settings
 # @raycast.mode silent
 # @raycast.platform windows
-# @raycast.packageName Lat3ncy Toolbox
+# @raycast.packageName AxionBox
 # @raycast.description Settings for translation, speech, OCR, audio, theme, power and ambient light
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent

@@ -4,7 +4,7 @@
 # @raycast.title Diagnose IME HUD Anchor
 # @raycast.mode fullOutput
 # @raycast.platform windows
-# @raycast.packageName Lat3ncy Toolbox
+# @raycast.packageName AxionBox
 # @raycast.description Check whether the running IME HUD client is the new anchor-source build
 # @raycast.icon 
 
@@ -52,10 +52,11 @@ function Get-HudProcesses {
 }
 
 function Get-AhkProcesses {
+  $ahkPrefix = [regex]::Escape((Join-Path $repo 'ahk')) + '[\\/]'
   @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
       Where-Object {
         $_.Name -like 'AutoHotkey*.exe' -and $_.CommandLine -and
-        $_.CommandLine -match 'lat3ncy-scripts-toolbox[\\/]ahk[\\/]'
+        $_.CommandLine -match $ahkPrefix
       })
 }
 

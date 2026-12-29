@@ -4,7 +4,7 @@
 # @raycast.title Restart AutoHotkey
 # @raycast.mode silent
 # @raycast.platform windows
-# @raycast.packageName Lat3ncy Toolbox
+# @raycast.packageName AxionBox
 # @raycast.description Restart the toolbox AutoHotkey main script and the resident IME HUD
 # @raycast.icon 🔄
 
