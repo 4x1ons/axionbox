@@ -1,19 +1,17 @@
 #Requires AutoHotkey v2.0
 
 ; macOS「摇一下指针变大」的 Windows 版。
-; 摇动检测与光标缩放全部由常驻、DPI 感知的 C# 辅助进程（cursor-size.exe）完成：
-;   - 通过隐藏消息窗口注册 Raw Input（WM_INPUT + RIDEV_INPUTSINK，含鼠标与 Precision Touchpad HID），
-;     不会被 Win11 静默卸载，光标贴在屏幕边缘也能收到相对位移；
-;   - 运行前将编译产物按原始字节暂存到 %LOCALAPPDATA%\axionbox\bin\cursor-size.exe，
+; 摇动检测与光标缩放全部由常驻、DPI 感知的 .NET 10 实现完成：
+;   - 主轨内嵌于常驻 ImeHudWinUi（AxionBox.Core.Input.FindMouseService），通过 Named Pipe 通信（零额外 CLR 进程）；
+;   - 独立回退宿主为 out\CursorSizeHost.exe，运行前按原始字节暂存到 %LOCALAPPDATA%\axionbox\bin\cursor-size-host\，
 ;     避免仓库目录的 NTFS Low Mandatory Label 导致子进程被降权为 Low Integrity（IL=0x1000）并被 UIPI 拦截 WM_INPUT；
 ;   - 采用 KDE Plasma 6 KWin 风格的滑动窗折叠比（L/B）+ 重采样累计转角检测，结合 DPI 归一化与
 ;     触控板双指/滚轮/按键抑制，仅在真正来回晃动或画圈时平滑阶梯放大，还原统一走 SPI_SETCURSORS。
 ; 本 AHK 模块仅负责随工具箱启停、单实例回收与异常拉起，不再每 16ms 轮询 GetCursorPos。
-; cursor-size.ps1 已废弃，不再被调用。
+; 旧版 cursor-size.ps1 与 .NET Framework 4 cursor-size.cs / cursor-size.exe 均已退役。
 class FindMouse {
     static Enabled := true
-    static SizerPort := 47631
-    static SizerRecvTimeoutMs := 600
+    static PipeTimeoutMs := 600
     static ReapWaitMs := 800
     static WatchdogMs := 3000
     static Hook := 0
@@ -21,9 +19,8 @@ class FindMouse {
     static StartCallback := 0
     static WatchCallback := 0
     static HelperPid := 0
-    static UseNativeHost := false
+    static UseNativeHost := true
     static HostedInHud := false
-    static WinsockReady := false
     static LastError := 0
     static LastSizerResult := "idle"
     static LastReapResult := "none"
@@ -141,96 +138,11 @@ class FindMouse {
         return "\\.\pipe\" this.PipeName()
     }
 
-    static SizerDir() {
-        return A_ScriptDir "\features\find-mouse"
-    }
-
-    static SizerSource() {
-        return this.SizerDir() "\cursor-size.cs"
-    }
-
-    static SizerExe() {
-        return this.SizerDir() "\cursor-size.exe"
-    }
-
     static StagedSizerDir() {
         localAppData := EnvGet("LOCALAPPDATA")
         if (localAppData = "")
             return ""
         return localAppData "\axionbox\bin"
-    }
-
-    static StagedSizerExe() {
-        dir := this.StagedSizerDir()
-        if (dir = "")
-            return this.SizerExe()
-        return dir "\cursor-size.exe"
-    }
-
-    ; 仓库目录若带 NTFS Low Mandatory Label，直接运行其中的 exe 会被内核降权为 IL=0x1000，
-    ; 进而触发 UIPI 静默丢弃所有 WM_INPUT/Precision Touchpad 事件。
-    ; 按原始字节重新写入 %LOCALAPPDATA%\axionbox\bin 可继承正常的 Medium Integrity（IL=0x2000）。
-    static StageSizerExe() {
-        if !this.EnsureSizerExe()
-            return ""
-        src := this.SizerExe()
-        dst := this.StagedSizerExe()
-        if (dst = src)
-            return src
-        needsCopy := !FileExist(dst)
-        if !needsCopy {
-            try {
-                if (FileGetSize(dst) != FileGetSize(src) || FileGetTime(dst, "M") < FileGetTime(src, "M"))
-                    needsCopy := true
-            } catch {
-                needsCopy := true
-            }
-        }
-        if !needsCopy
-            return dst
-        dir := this.StagedSizerDir()
-        tmp := dst ".tmp." DllCall("GetCurrentProcessId", "UInt") "." A_TickCount
-        try {
-            DirCreate(dir)
-            bytes := FileRead(src, "RAW")
-            f := FileOpen(tmp, "w")
-            if !f
-                throw Error("open staged temp failed")
-            f.RawWrite(bytes)
-            f.Close()
-            try {
-                FileMove(tmp, dst, true)
-            } catch {
-                Sleep 150
-                FileMove(tmp, dst, true)
-            }
-            return dst
-        } catch {
-            try if FileExist(tmp)
-                FileDelete(tmp)
-            return FileExist(dst) ? dst : src
-        }
-    }
-
-    static EnsureSizerExe() {
-        source := this.SizerSource()
-        exe := this.SizerExe()
-        if !FileExist(source)
-            return false
-        if FileExist(exe) && FileGetTime(exe, "M") >= FileGetTime(source, "M")
-            return true
-        compiler := A_WinDir "\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-        if !FileExist(compiler)
-            compiler := A_WinDir "\Microsoft.NET\Framework\v4.0.30319\csc.exe"
-        if !FileExist(compiler)
-            return false
-        command := Format('"{1}" /nologo /optimize+ /out:"{2}" "{3}"', compiler, exe, source)
-        ; 编译卡住不能把脚本线程一起拖死，超时就杀进程树。
-        try {
-            return ProcessNoWindow.RunWait(command, "", 15000) = 0 && FileExist(exe)
-        } catch {
-            return false
-        }
     }
 
     static StagedHostDir() {
@@ -360,33 +272,13 @@ class FindMouse {
                     }
                     if this.PipeOpen()
                         return true
-                    ; 若新宿主未能就绪，尝试清理并回退旧助手
+                    ; 若新宿主未能就绪，尝试清理并退出等待下次巡检
                     this.SendPipe("stop")
                     this.HelperPid := 0
-                    this.UseNativeHost := false
                 }
             }
         }
-        this.UseNativeHost := false
-        exe := this.StageSizerExe()
-        if (exe = "" || !FileExist(exe))
-            return false
-        try {
-            ; PID 只作诊断；存活判定交给命名互斥体——脚本被强杀时它变成 abandoned，
-            ; 助手能确定地发现自己成了孤儿并还原光标。查 PID 会被权限差异静默挡住。
-            this.EnsureParentMutex()
-            this.HelperPid := ProcessNoWindow.Run(Format('"{1}" serve {2} "{3}"', exe, DllCall("GetCurrentProcessId", "UInt"), this.MutexName))
-        } catch {
-            this.HelperPid := 0
-            return false
-        }
-        deadline := A_TickCount + 2000
-        while (A_TickCount < deadline) {
-            if this.PortOpen()
-                return true
-            Sleep 20
-        }
-        return this.PortOpen()
+        return false
     }
 
     ; 自己持有父进程信号。bInitialOwner=TRUE：句柄随进程一起消失，互斥体即被放弃。
@@ -435,23 +327,6 @@ class FindMouse {
             if !reaped
                 this.LastReapResult := "stale"
         }
-        if this.EnsureWinsock() && this.PortOpen() {
-            this.SendTcpRaw("rest")
-            this.SendTcpRaw("stop")
-            deadline := A_TickCount + this.ReapWaitMs
-            legacyReaped := false
-            while (A_TickCount < deadline) {
-                if !this.PortOpen() {
-                    this.LastReapResult := "reaped"
-                    legacyReaped := true
-                    reaped := true
-                    break
-                }
-                Sleep 25
-            }
-            if !legacyReaped
-                this.LastReapResult := "stale"
-        }
         return reaped
     }
 
@@ -475,7 +350,7 @@ class FindMouse {
         if (hPipe = -1) {
             err := A_LastError
             if (err = 231) { ; ERROR_PIPE_BUSY
-                if !DllCall("kernel32\WaitNamedPipeW", "WStr", pipePath, "UInt", this.SizerRecvTimeoutMs, "Int") {
+                if !DllCall("kernel32\WaitNamedPipeW", "WStr", pipePath, "UInt", this.PipeTimeoutMs, "Int") {
                     this.LastError := A_LastError
                     return "timeout"
                 }
@@ -505,95 +380,16 @@ class FindMouse {
         }
     }
 
-    static EnsureWinsock() {
-        if this.WinsockReady
-            return true
-        data := Buffer(408, 0)
-        if DllCall("ws2_32\WSAStartup", "UShort", 0x0202, "Ptr", data, "Int")
-            return false
-        this.WinsockReady := true
-        return true
-    }
-
-    static PortOpen() {
-        if !this.EnsureWinsock()
-            return false
-        socket := DllCall("ws2_32\socket", "Int", 2, "Int", 1, "Int", 6, "Ptr")
-        if (socket = -1)
-            return false
-        addr := Buffer(16, 0)
-        NumPut("UShort", 2, addr, 0)
-        NumPut("UShort", DllCall("ws2_32\htons", "UShort", this.SizerPort, "UShort"), addr, 2)
-        NumPut("UInt", 0x0100007F, addr, 4)
-        ok := DllCall("ws2_32\connect", "Ptr", socket, "Ptr", addr, "Int", 16, "Int") = 0
-        DllCall("ws2_32\closesocket", "Ptr", socket)
-        return ok
-    }
-
-    ; recv 没有超时的话，助手一挂（或半开连接）就永久阻塞脚本线程。
-    static ApplySocketTimeout(socket) {
-        timeout := Buffer(4, 0)
-        NumPut("Int", this.SizerRecvTimeoutMs, timeout, 0)
-        DllCall("ws2_32\setsockopt", "Ptr", socket, "Int", 0xFFFF, "Int", 0x1006, "Ptr", timeout, "Int", 4)
-        DllCall("ws2_32\setsockopt", "Ptr", socket, "Int", 0xFFFF, "Int", 0x1005, "Ptr", timeout, "Int", 4)
-    }
-
     static SendSizer(command) {
         if (command != "stop" && !this.EnsureSizer())
             return "unavailable"
-        if this.UseNativeHost {
-            result := this.SendPipe(command)
-            if (command = "stop")
-                this.HelperPid := 0
-            return result
-        }
-        if !this.EnsureWinsock()
-            return "winsock"
-        result := this.SendTcpRaw(command)
+        result := this.SendPipe(command)
         if (command = "stop")
             this.HelperPid := 0
         return result
     }
 
     static SendRaw(command) {
-        if this.UseNativeHost
-            return this.SendPipe(command)
-        return this.SendTcpRaw(command)
-    }
-
-    static SendTcpRaw(command) {
-        socket := DllCall("ws2_32\socket", "Int", 2, "Int", 1, "Int", 6, "Ptr")
-        if (socket = -1)
-            return "socket"
-        this.ApplySocketTimeout(socket)
-        addr := Buffer(16, 0)
-        NumPut("UShort", 2, addr, 0)
-        NumPut("UShort", DllCall("ws2_32\htons", "UShort", this.SizerPort, "UShort"), addr, 2)
-        NumPut("UInt", 0x0100007F, addr, 4)
-        if DllCall("ws2_32\connect", "Ptr", socket, "Ptr", addr, "Int", 16, "Int") {
-            this.LastError := DllCall("ws2_32\WSAGetLastError", "Int")
-            DllCall("ws2_32\closesocket", "Ptr", socket)
-            return "connect"
-        }
-        payload := Buffer(StrPut(command "`n", "UTF-8") - 1)
-        StrPut(command "`n", payload, "UTF-8")
-        if (DllCall("ws2_32\send", "Ptr", socket, "Ptr", payload, "Int", payload.Size, "Int", 0, "Int") <= 0) {
-            DllCall("ws2_32\closesocket", "Ptr", socket)
-            return "fail"
-        }
-        reply := Buffer(512, 0)
-        read := DllCall("ws2_32\recv", "Ptr", socket, "Ptr", reply, "Int", reply.Size - 1, "Int", 0, "Int")
-        err := (read <= 0) ? DllCall("ws2_32\WSAGetLastError", "Int") : 0
-        DllCall("ws2_32\closesocket", "Ptr", socket)
-        if (read <= 0) {
-            ; 10060 WSAETIMEDOUT：助手收下了请求但没在期限内回话。
-            if (err = 10060) {
-                this.LastError := err
-                return "timeout"
-            }
-            return "empty"
-        }
-        text := Trim(StrGet(reply, read, "UTF-8"), " `t`r`n")
-        return text = "" ? "empty" : text
+        return this.SendPipe(command)
     }
 }

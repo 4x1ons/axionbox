@@ -43,6 +43,13 @@
 - **双机 Kokoro-82M 离线 TTS 与原生路由追踪**：`styx` 与 `nyx` 均已打通 Python 3.14 + `sherpa-onnx 2.0.4` + Kokoro-82M 离线中英合成，修复 Sherpa 成功日志签名并新增 `[sherpa]` 说话人配置与空闲自动退出预热 worker（`sherpa_worker.py`）；`manage-sherpa-models.py` 补齐截断归档 `EOFError` 结构化错误处理；`TranslationEngine` 与 `axionbox-cli translate` 实现 `--trace-file` 脱敏路由追踪。
 - **热重载、设置面板打磨与自愈巡检**：接入 `theme-reload` RPC / `axionbox-cli theme reload` 替代废弃的 5 个 `Theme-*` 任务；`PowerPolicyHost` 支持 `config.toml` 指纹变更热重载（免 UAC）并修复 `Install-AxionBox.ps1 -SyncPowerPolicyOnly` 交互用户主体保护；设置面板默认落地「常规」页、导航分组分隔线、TTS 试听与预热释放卡片、RGB 状态与按需检测卡片、语速/音调/音量 `Slider + NumberBox` 联动、`openai`/`ollama`/`sherpa` 下拉选项、`hi75.exe` 只读兼容化、`TomlDocumentStore` 严格表头校验与 DPAPI 探针更新；补齐 RGB 构建中断自愈标记（`Build-AxionBox.ps1` + `WatchdogService`）、`doctor` 的 RGB 与 `PowerPolicy` 主体检查，以及主托盘快捷菜单（氛围灯 / 主题 / 壁纸 / 快速体检）。
 
+## 已完成扩展（2026-12-29 · AxionBox 全面规范化与 Wave 1/2）
+
+- **全量品牌与系统标准化**：完成 `AxionBox.sln`、`src/AxionBox.{Core,Cli,Bg}`、`tests/AxionBox.Core.Tests`、`axionbox-cli.exe` / `axionbox-bg.exe`、IPC/Mutex/窗口类/环境变量、DPAPI 盐、计划任务（`AxionBox-Watchdog` / `AxionBox-PowerPolicy` / `AxionBox-PowerPolicy-Updater` / `AxionBox-RgbAmbient`）、自签证书与 `%LOCALAPPDATA%\axionbox` 全面统一并清理旧残留。
+- **架构瘦身与大文件拆分**：退役旧 `.NET Framework 4` `cursor-size.cs` / `cursor-size.exe`（FindMouse 统一为 HUD 内嵌 + `.NET 10` `CursorSizeHost.exe` Named Pipe 回退）；将 `TranslationEngine.cs`、`AxionBox.Cli/Program.cs`、`AxionBoxCoreTests.cs` 拆分为 `partial` 文件；新增 C#/Python 配置 Schema 一致性契约测试，防止双轨漂移。
+- **原生 WinRT TTS 与翻译面板增强**：新增零依赖 `WindowsNativeTtsService` / `NativeTtsPlayer`（语言分段、SSML、Instant `PlaySoundW` 打断），接入 `axionbox-cli tts <voices|speak|stop>` 与 RPC `tts-voices`/`tts-speak`/`tts-stop`；`TranslationEngine` 新增 `StreamFollowUpAsync` 多轮流式追问，`TranslationPanel` 新增按需展开的 AI 追问栏与「★ 收藏当前翻译」置顶展示。
+- **发布自动化与真机清单**：`Directory.Build.props` 统一版本号与产品元数据，新增 Tag 驱动 `.github/workflows/release-windows.yml` 发布工作流；补充 [真机验收与架构收口清单](HARDWARE-ACCEPTANCE.md)（含 RapidOCR v3 基准步骤与 `anchor-locator.exe` 退役标准）。
+
 ## 候选功能
 
 - **文本结果面板**：已实现原文／译文对照、历史检索/收藏与 Markdown / Anki CSV 导出。

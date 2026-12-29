@@ -111,6 +111,7 @@ internal sealed class TranslationPanelHost : IDisposable
         _content.ExportRequested += (_, _) => ExportCurrentMarkdown();
         _content.HistoryEntrySelected += (_, pair) => LoadHistoryPair(pair.Source, pair.Result);
         _content.AiActionRequested += (_, action) => _ = RunAiActionAsync(action);
+        _content.FollowUpSubmitted += (_, question) => _ = RunFollowUpAsync(question);
         _xamlSource.Content = _content.Root;
         ResizeIsland();
 
@@ -369,6 +370,66 @@ internal sealed class TranslationPanelHost : IDisposable
             {
                 if (_closing || _disposed || gen != Volatile.Read(ref _aiGeneration)) return;
                 _result = TranslationResult.Error("AI 请求失败：" + ex.GetType().Name);
+                _content.SetResult(_result);
+            });
+        }
+    }
+
+    async Task RunFollowUpAsync(string question)
+    {
+        if (!_source.Ok || string.IsNullOrWhiteSpace(question)) return;
+        string sourceText = _source.DisplayText;
+        string previousResult = _result.Ok ? _result.DisplayText : "";
+        CancelPendingAi();
+        long gen = Volatile.Read(ref _aiGeneration);
+        var cts = new CancellationTokenSource();
+        _aiCts = cts;
+        CancellationToken ct = cts.Token;
+
+        _content.SetResult(TranslationResult.FromExplicit("AI 追问处理中…"));
+        long lastUiTick = 0;
+        try
+        {
+            string repo = AxionBox.Core.Config.RepoLocator.FindRepositoryRoot() ?? AppContext.BaseDirectory;
+            var engine = new AxionBox.Core.Translate.TranslationEngine(repo);
+            var (ok, text) = await Task.Run(() => engine.StreamFollowUpAsync(
+                sourceText,
+                previousResult,
+                question,
+                partial =>
+                {
+                    if (_closing || _disposed || gen != Volatile.Read(ref _aiGeneration)) return;
+                    long now = Environment.TickCount64;
+                    long prev = Volatile.Read(ref lastUiTick);
+                    if (now - prev < 40) return;
+                    Volatile.Write(ref lastUiTick, now);
+                    string snapshot = partial;
+                    _dispatcher.TryEnqueue(() =>
+                    {
+                        if (_closing || _disposed || gen != Volatile.Read(ref _aiGeneration)) return;
+                        _content.SetResult(TranslationResult.FromExplicit(snapshot + " ▍"));
+                    });
+                },
+                ct), ct);
+            if (_closing || _disposed || gen != Volatile.Read(ref _aiGeneration)) return;
+            _dispatcher.TryEnqueue(() =>
+            {
+                if (_closing || _disposed || gen != Volatile.Read(ref _aiGeneration)) return;
+                _result = ok ? TranslationResult.FromExplicit(text) : TranslationResult.Error(text);
+                _content.SetResult(_result);
+                HudLog.Line("translation-ai-followup ok=" + ok + " chars=" + _result.CharCount);
+            });
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            if (_closing || _disposed || gen != Volatile.Read(ref _aiGeneration)) return;
+            _dispatcher.TryEnqueue(() =>
+            {
+                if (_closing || _disposed || gen != Volatile.Read(ref _aiGeneration)) return;
+                _result = TranslationResult.Error("AI 追问失败：" + ex.GetType().Name);
                 _content.SetResult(_result);
             });
         }

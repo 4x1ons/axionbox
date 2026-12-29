@@ -1,0 +1,314 @@
+using System.Runtime.InteropServices;
+using System.Security;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using AxionBox.Core.Config;
+using Windows.Media.SpeechSynthesis;
+using Windows.Storage.Streams;
+
+namespace AxionBox.Core.Tts;
+
+public sealed record TtsVoiceInfo(string Id, string DisplayName, string Language, string Gender);
+public sealed record TtsSegment(string Text, bool IsChinese);
+
+/// <summary>
+/// Zero-dependency native .NET 10 WinRT OneCore TTS service with instant Win32 PlaySoundW cancellation.
+/// </summary>
+public static partial class WindowsNativeTtsService
+{
+    private const uint SND_ASYNC = 0x0001;
+    private const uint SND_NODEFAULT = 0x0002;
+    private const uint SND_MEMORY = 0x0004;
+    private const uint SND_SYNC = 0x0000;
+
+    [DllImport("winmm.dll", SetLastError = false)]
+    private static extern bool PlaySoundW(IntPtr pszSound, IntPtr hmod, uint fdwSound);
+
+    public static IReadOnlyList<TtsVoiceInfo> ListVoices()
+    {
+        try
+        {
+            var result = new List<TtsVoiceInfo>();
+            foreach (var v in SpeechSynthesizer.AllVoices)
+            {
+                result.Add(new TtsVoiceInfo(v.Id, v.DisplayName, v.Language, v.Gender.ToString()));
+            }
+            return result;
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    public static IReadOnlyList<TtsSegment> SegmentByLanguage(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return [];
+
+        var segments = new List<TtsSegment>();
+        var current = new StringBuilder();
+        bool? currentIsZh = null;
+        var pendingNeutral = new StringBuilder();
+
+        foreach (char ch in text)
+        {
+            bool isZh = IsCjk(ch);
+            bool isEn = (ch is >= 'A' and <= 'Z') || (ch is >= 'a' and <= 'z');
+
+            if (isZh || isEn)
+            {
+                if (currentIsZh == null)
+                {
+                    currentIsZh = isZh;
+                    if (pendingNeutral.Length > 0)
+                    {
+                        current.Append(pendingNeutral);
+                        pendingNeutral.Clear();
+                    }
+                }
+                else if (currentIsZh.Value != isZh)
+                {
+                    string flushed = current.ToString().Trim();
+                    if (!string.IsNullOrEmpty(flushed))
+                        segments.Add(new TtsSegment(flushed, currentIsZh.Value));
+                    current.Clear();
+                    currentIsZh = isZh;
+                    if (pendingNeutral.Length > 0)
+                    {
+                        current.Append(pendingNeutral);
+                        pendingNeutral.Clear();
+                    }
+                }
+                current.Append(ch);
+            }
+            else
+            {
+                if (currentIsZh != null)
+                {
+                    current.Append(ch);
+                }
+                else
+                {
+                    pendingNeutral.Append(ch);
+                }
+            }
+        }
+
+        if (currentIsZh != null)
+        {
+            string flushed = current.ToString().Trim();
+            if (!string.IsNullOrEmpty(flushed))
+                segments.Add(new TtsSegment(flushed, currentIsZh.Value));
+        }
+
+        return segments;
+    }
+
+    public static string BuildSsml(string text, string lang, string rate, string pitch, string volume)
+    {
+        string safeLang = string.IsNullOrWhiteSpace(lang) ? "en-US" : lang.Trim();
+        string safeRate = ClampPercent(rate, -50, 100, "+0%");
+        string safePitch = ClampHertz(pitch, -50, 50, "+0Hz");
+        string safeVolume = ClampPercent(volume, -50, 50, "+0%");
+        string escaped = SecurityElement.Escape(text ?? "") ?? "";
+        return $"<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xml:lang=\"{SecurityElement.Escape(safeLang)}\">"
+            + $"<prosody rate=\"{safeRate}\" pitch=\"{safePitch}\" volume=\"{safeVolume}\">{escaped}</prosody></speak>";
+    }
+
+    public static async Task<byte[]> SynthesizeWavAsync(
+        string text,
+        string? voiceName,
+        string rate,
+        string pitch,
+        string volume,
+        CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        using var synth = new SpeechSynthesizer();
+        var voice = MatchVoice(voiceName);
+        if (voice != null)
+            synth.Voice = voice;
+
+        string lang = voice?.Language ?? (SegmentByLanguage(text).FirstOrDefault()?.IsChinese == true ? "zh-CN" : "en-US");
+        string ssml = BuildSsml(text, lang, rate, pitch, volume);
+        using SpeechSynthesisStream stream = await synth.SynthesizeSsmlToStreamAsync(ssml).AsTask(ct);
+        using var reader = new DataReader(stream);
+        uint size = (uint)stream.Size;
+        await reader.LoadAsync(size).AsTask(ct);
+        byte[] bytes = new byte[size];
+        reader.ReadBytes(bytes);
+        return bytes;
+    }
+
+    public static void StopPlayback()
+    {
+        try { PlaySoundW(IntPtr.Zero, IntPtr.Zero, 0); } catch { }
+    }
+
+    internal static void PlayWavSync(byte[] wavBytes)
+    {
+        var handle = GCHandle.Alloc(wavBytes, GCHandleType.Pinned);
+        try
+        {
+            PlaySoundW(handle.AddrOfPinnedObject(), IntPtr.Zero, SND_MEMORY | SND_SYNC | SND_NODEFAULT);
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    private static VoiceInformation? MatchVoice(string? requested)
+    {
+        var all = SpeechSynthesizer.AllVoices;
+        if (all.Count == 0) return null;
+        if (!string.IsNullOrWhiteSpace(requested))
+        {
+            string needle = requested.Trim();
+            var exact = all.FirstOrDefault(v =>
+                v.DisplayName.Equals(needle, StringComparison.OrdinalIgnoreCase)
+                || v.Id.Equals(needle, StringComparison.OrdinalIgnoreCase));
+            if (exact != null) return exact;
+            var partial = all.FirstOrDefault(v =>
+                v.DisplayName.Contains(needle, StringComparison.OrdinalIgnoreCase)
+                || v.Id.Contains(needle, StringComparison.OrdinalIgnoreCase));
+            if (partial != null) return partial;
+        }
+        return null;
+    }
+
+    private static bool IsCjk(char ch) =>
+        (ch is >= '\u3400' and <= '\u4DBF')
+        || (ch is >= '\u4E00' and <= '\u9FFF')
+        || (ch is >= '\uF900' and <= '\uFAFF');
+
+    private static string ClampPercent(string raw, int min, int max, string fallback)
+    {
+        var m = SignedIntRegex().Match(raw ?? "");
+        if (!m.Success || !int.TryParse(m.Groups[1].Value, out int val))
+            return fallback;
+        val = Math.Clamp(val, min, max);
+        return val >= 0 ? $"+{val}%" : $"{val}%";
+    }
+
+    private static string ClampHertz(string raw, int min, int max, string fallback)
+    {
+        var m = SignedIntRegex().Match(raw ?? "");
+        if (!m.Success || !int.TryParse(m.Groups[1].Value, out int val))
+            return fallback;
+        val = Math.Clamp(val, min, max);
+        return val >= 0 ? $"+{val}Hz" : $"{val}Hz";
+    }
+
+    [GeneratedRegex(@"^\s*([+-]?\d+)")]
+    private static partial Regex SignedIntRegex();
+}
+
+public sealed class NativeTtsPlayer : IDisposable
+{
+    private readonly object _gate = new();
+    private CancellationTokenSource? _activeCts;
+    private bool _disposed;
+
+    public void Stop()
+    {
+        CancellationTokenSource? prev;
+        lock (_gate)
+        {
+            prev = _activeCts;
+            _activeCts = null;
+        }
+        try { prev?.Cancel(); } catch { }
+        try { prev?.Dispose(); } catch { }
+        WindowsNativeTtsService.StopPlayback();
+    }
+
+    public Task StartSpeakBackground(string repoRoot, string text)
+    {
+        CancellationToken ct;
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            try { _activeCts?.Cancel(); } catch { }
+            try { _activeCts?.Dispose(); } catch { }
+            WindowsNativeTtsService.StopPlayback();
+            _activeCts = new CancellationTokenSource();
+            ct = _activeCts.Token;
+        }
+        return Task.Run(() => SpeakAsync(repoRoot, text, ct), ct);
+    }
+
+    public async Task SpeakAsync(string repoRoot, string text, CancellationToken ct = default)
+    {
+        var segments = WindowsNativeTtsService.SegmentByLanguage(text);
+        if (segments.Count == 0) return;
+
+        var (zhVoice, enVoice, rate, pitch, volume) = LoadTtsOptions(repoRoot);
+        foreach (var seg in segments)
+        {
+            ct.ThrowIfCancellationRequested();
+            string? voice = seg.IsChinese ? zhVoice : enVoice;
+            byte[] wav = await WindowsNativeTtsService.SynthesizeWavAsync(seg.Text, voice, rate, pitch, volume, ct);
+            ct.ThrowIfCancellationRequested();
+            WindowsNativeTtsService.PlayWavSync(wav);
+        }
+    }
+
+    private static (string? ZhVoice, string? EnVoice, string Rate, string Pitch, string Volume) LoadTtsOptions(string repoRoot)
+    {
+        string? zhVoice = null;
+        string? enVoice = null;
+        string rate = "+0%";
+        string pitch = "+0Hz";
+        string volume = "+0%";
+
+        try
+        {
+            string cfgPath = Path.Combine(repoRoot, "tools", "tts", "config.toml");
+            if (File.Exists(cfgPath))
+            {
+                var cfg = TomlDocumentStore.LoadFile(cfgPath);
+                zhVoice = cfg.GetString("zh_voice", "");
+                enVoice = cfg.GetString("en_voice", "");
+                rate = cfg.GetString("rate", "+0%");
+                pitch = cfg.GetString("pitch", "+0Hz");
+                volume = cfg.GetString("volume", "+0%");
+            }
+        }
+        catch { }
+
+        try
+        {
+            string prefPath = Path.Combine(repoRoot, ".axionbox-state", "preferences.json");
+            if (File.Exists(prefPath))
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(prefPath, Encoding.UTF8));
+                if (doc.RootElement.TryGetProperty("tts", out var tts) && tts.ValueKind == JsonValueKind.Object)
+                {
+                    if (tts.TryGetProperty("zh_voice", out var zv) && zv.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(zv.GetString()))
+                        zhVoice = zv.GetString();
+                    if (tts.TryGetProperty("en_voice", out var ev) && ev.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(ev.GetString()))
+                        enVoice = ev.GetString();
+                    if (tts.TryGetProperty("rate", out var r) && r.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(r.GetString()))
+                        rate = r.GetString()!;
+                    if (tts.TryGetProperty("pitch", out var p) && p.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(p.GetString()))
+                        pitch = p.GetString()!;
+                    if (tts.TryGetProperty("volume", out var v) && v.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(v.GetString()))
+                        volume = v.GetString()!;
+                }
+            }
+        }
+        catch { }
+
+        return (zhVoice, enVoice, rate, pitch, volume);
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        Stop();
+    }
+}

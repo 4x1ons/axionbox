@@ -12,7 +12,7 @@
 
 ## 开始使用
 
-需要 Windows x64、AutoHotkey v2 和 Python 3.11+。首次构建界面还需要 .NET 10 SDK；朗读和 OCR 的依赖安装见[安装指南](docs/RELEASING.md)。
+需要 Windows x64、AutoHotkey v2 和 Python 3.14。首次构建界面还需要 .NET 10 SDK；朗读和 OCR 的依赖安装见[安装指南](docs/RELEASING.md)。
 
 在仓库目录打开 PowerShell：
 
@@ -28,11 +28,11 @@
 .\tools\raycast-scripts\restart-autohotkey.ps1
 ```
 
-主题调度（`ThemeHostedService`）已内置于常驻的 `ImeHudWinUi.exe`，不再依赖 5 个独立计划任务；摇鼠寻标（`CursorSizeHost.exe`）、统一 CLI（`out\axionbox-cli.exe`）与无窗看护启动器（`out\axionbox-bg.exe`）均由 `AxionBox.sln` 构建。`Install-AxionBox.ps1` 同时启用 `.githooks/post-merge`，后续 `git pull` 拉到 C# 变更时自动按需构建部署。电源策略和 RGB 灯光按需启用，详见各模块文档。
+主题调度（`ThemeHostedService`）已内置于常驻的 `ImeHudWinUi.exe`，不再依赖 5 个独立计划任务；摇鼠寻标（内置于 `ImeHudWinUi`，`CursorSizeHost.exe` 作为独立回退）、统一 CLI（`out\axionbox-cli.exe`）与无窗看护启动器（`out\axionbox-bg.exe`）均由 `AxionBox.sln` 构建。`Install-AxionBox.ps1` 同时启用 `.githooks/post-merge`，后续 `git pull` 拉到 C# 变更时自动按需构建部署。电源策略和 RGB 灯光按需启用，详见各模块文档。
 
 ## 打开设置
 
-在 Raycast 运行 **Toolbox Settings**，或在翻译面板选择 **更多操作 → 工具箱设置**。
+在 Raycast 运行 **AxionBox Settings**，或在翻译面板选择 **更多操作 → 工具箱设置**。
 
 设置采用左侧分类、右侧配置，修改后自动保存。功能开关位于标题右侧；偏离默认值时可点击标题旁的 **默认** 恢复。需要重新应用的配置会在左下角显示 **重载**。
 
@@ -67,6 +67,8 @@
 先检查设置中的功能开关，再运行离线诊断：
 
 ```powershell
+.\out\axionbox-cli.exe doctor
+# 或使用离线 Python 诊断脚本
 python tools/diagnostics/doctor.py
 ```
 

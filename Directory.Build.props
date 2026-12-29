@@ -9,6 +9,10 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <Deterministic>true</Deterministic>
+    <Version>1.0.0</Version>
+    <Product>AxionBox</Product>
+    <Authors>4x1ons</Authors>
+    <RepositoryUrl>https://github.com/4x1ons/axionbox</RepositoryUrl>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
   </PropertyGroup>

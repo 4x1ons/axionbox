@@ -1,6 +1,6 @@
 #!/usr/bin/env pwsh
 # @raycast.schemaVersion 1
-# @raycast.title Toolbox Settings
+# @raycast.title AxionBox Settings
 # @raycast.mode silent
 # @raycast.platform windows
 # @raycast.packageName AxionBox

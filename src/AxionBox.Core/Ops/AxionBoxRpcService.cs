@@ -9,6 +9,7 @@ using AxionBox.Core.Ocr;
 using AxionBox.Core.Rgb;
 using AxionBox.Core.Theme;
 using AxionBox.Core.Translate;
+using AxionBox.Core.Tts;
 
 namespace AxionBox.Core.Ops;
 
@@ -22,6 +23,7 @@ public sealed class AxionBoxRpcServer : IDisposable
     private readonly string _repoRoot;
     private readonly string _pipeName;
     private readonly Func<CancellationToken, Task<bool>>? _onThemeReload;
+    private readonly NativeTtsPlayer _ttsPlayer = new();
     private readonly CancellationTokenSource _cts = new();
     private readonly SemaphoreSlim _concurrency = new(4, 4);
     private readonly Thread _thread;
@@ -297,6 +299,24 @@ public sealed class AxionBoxRpcServer : IDisposable
                     return JsonSerializer.Serialize(outcome);
                 }
 
+                case "tts-voices":
+                    return JsonSerializer.Serialize(new { ok = true, voices = WindowsNativeTtsService.ListVoices() });
+
+                case "tts-stop":
+                    _ttsPlayer.Stop();
+                    return JsonSerializer.Serialize(new { ok = true, stopped = true });
+
+                case "tts-speak":
+                {
+                    string text = doc.RootElement.TryGetProperty("text", out var tEl) && tEl.ValueKind == JsonValueKind.String
+                        ? tEl.GetString()!
+                        : (arg ?? "");
+                    if (string.IsNullOrWhiteSpace(text))
+                        return JsonSerializer.Serialize(new { ok = false, error = "empty_text" });
+                    _ = _ttsPlayer.StartSpeakBackground(_repoRoot, text);
+                    return JsonSerializer.Serialize(new { ok = true, started = true, chars = text.Length });
+                }
+
                 default:
                     return JsonSerializer.Serialize(new { ok = false, error = "unknown_command" });
             }
@@ -330,6 +350,7 @@ public sealed class AxionBoxRpcServer : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        _ttsPlayer.Dispose();
         _cts.Cancel();
         try { _thread.Join(1000); } catch { }
         _concurrency.Dispose();

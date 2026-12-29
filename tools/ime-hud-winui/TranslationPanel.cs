@@ -39,6 +39,8 @@ internal sealed class TranslationPanel
     readonly MenuFlyoutSubItem _historyMenu = new() { Text = "本地翻译历史" };
     readonly MenuFlyout _menu = new();
     readonly TextBlock _progress = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(12, 0, 12, 4), Visibility = Visibility.Collapsed };
+    readonly Grid _followUpBar;
+    readonly TextBox _followUpInput;
     bool _speechReady;
     bool _speechPlaying;
     readonly FrameworkElement _iconPinOutline;
@@ -62,6 +64,7 @@ internal sealed class TranslationPanel
     public event EventHandler? ExportRequested;
     public event EventHandler<(string Source, string Result)>? HistoryEntrySelected;
     public event EventHandler<string>? AiActionRequested;
+    public event EventHandler<string>? FollowUpSubmitted;
 
     public bool IsPinned => _pinButton.IsChecked == true;
     public TranslationSource.Result CurrentSource => _source;
@@ -78,6 +81,7 @@ internal sealed class TranslationPanel
         _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         // 定稿标题栏：32 DIP 高，padding 12,0,4,0。右边距不要再往圆角内沿收。
         var caption = new Grid
@@ -231,6 +235,39 @@ internal sealed class TranslationPanel
         Grid.SetRow(resultView, 4);
         _root.Children.Add(resultView);
 
+        _followUpBar = new Grid
+        {
+            Padding = new Thickness(10, 4, 10, 8),
+            ColumnSpacing = 6,
+            Visibility = Visibility.Collapsed
+        };
+        _followUpBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        _followUpBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        _followUpInput = new TextBox
+        {
+            PlaceholderText = "继续追问 AI… (Enter 发送)",
+            FontSize = 12,
+            MinHeight = 28
+        };
+        _followUpInput.KeyDown += (_, e) =>
+        {
+            if (e.Key == Windows.System.VirtualKey.Enter)
+            {
+                e.Handled = true;
+                SubmitFollowUp();
+            }
+        };
+        var sendBtn = MakeChromeButton<Button>(new FontIcon { Glyph = "\uE724", FontSize = 12 });
+        ToolTipService.SetToolTip(sendBtn, "发送追问");
+        AutomationProperties.SetName(sendBtn, "发送追问");
+        sendBtn.Click += (_, _) => SubmitFollowUp();
+        Grid.SetColumn(_followUpInput, 0);
+        Grid.SetColumn(sendBtn, 1);
+        _followUpBar.Children.Add(_followUpInput);
+        _followUpBar.Children.Add(sendBtn);
+        Grid.SetRow(_followUpBar, 5);
+        _root.Children.Add(_followUpBar);
+
         // Esc 关面板。不抢 IME 芯片热键，不接线 AHK。定位 / 原文 / 译文来源只写日志，不画在面板上。
         var escape = new KeyboardAccelerator
         {
@@ -267,6 +304,7 @@ internal sealed class TranslationPanel
     {
         CloseMenu();
         _progress.Visibility = Visibility.Collapsed;
+        _followUpBar.Visibility = Visibility.Collapsed;
         _source = source;
         ApplyBody(_sourceText, source.Ok, source.DisplayText);
         if (!keepResult)
@@ -402,6 +440,22 @@ internal sealed class TranslationPanel
             aiItem.Click += (_, _) => AiActionRequested?.Invoke(this, actionKey);
             _aiMenu.Items.Add(aiItem);
         }
+        _aiMenu.Items.Add(new MenuFlyoutSeparator());
+        var followUpItem = new MenuFlyoutItem { Text = "继续追问…", IsEnabled = _source.Ok };
+        followUpItem.Click += (_, _) =>
+        {
+            _followUpBar.Visibility = Visibility.Visible;
+            _followUpInput.Focus(FocusState.Programmatic);
+        };
+        _aiMenu.Items.Add(followUpItem);
+    }
+
+    void SubmitFollowUp()
+    {
+        string question = (_followUpInput.Text ?? "").Trim();
+        if (string.IsNullOrEmpty(question)) return;
+        _followUpInput.Text = "";
+        FollowUpSubmitted?.Invoke(this, question);
     }
 
     void PopulateHistoryMenu()
@@ -420,14 +474,34 @@ internal sealed class TranslationPanel
         };
         _historyMenu.Items.Add(toggle);
 
+        if (_source.Ok && _result.Ok)
+        {
+            var favCurrent = new MenuFlyoutItem { Text = "★ 收藏当前翻译" };
+            favCurrent.Click += (_, _) =>
+            {
+                try
+                {
+                    if (!AxionBox.Core.Translate.TranslationHistoryService.IsEnabled())
+                        AxionBox.Core.Translate.TranslationHistoryService.SetEnabled(true);
+                    AxionBox.Core.Translate.TranslationHistoryService.TryRecord(_source.Text, _result.Text);
+                    var latest = AxionBox.Core.Translate.TranslationHistoryService.Load().Entries
+                        .FirstOrDefault(e => e.Source == _source.Text.Trim() && e.Result == _result.Text.Trim());
+                    if (latest != null && !latest.Favorite)
+                        AxionBox.Core.Translate.TranslationHistoryService.ToggleFavorite(latest.Id);
+                }
+                catch { }
+            };
+            _historyMenu.Items.Add(favCurrent);
+        }
+
         if (store.Entries.Count > 0)
         {
             _historyMenu.Items.Add(new MenuFlyoutSeparator());
-            foreach (var entry in store.Entries.Take(10))
+            foreach (var entry in store.Entries.OrderByDescending(e => e.Favorite).Take(10))
             {
                 string srcOneLine = entry.Source.Replace("\r", " ").Replace("\n", " ").Trim();
                 if (srcOneLine.Length > 26) srcOneLine = srcOneLine[..26] + "…";
-                var item = new MenuFlyoutItem { Text = srcOneLine };
+                var item = new MenuFlyoutItem { Text = (entry.Favorite ? "★ " : "") + srcOneLine };
                 string s = entry.Source;
                 string r = entry.Result;
                 item.Click += (_, _) => HistoryEntrySelected?.Invoke(this, (s, r));
