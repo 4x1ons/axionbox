@@ -74,6 +74,8 @@ jobs:
           if (Test-Path -LiteralPath 'tools\ime-hud-winui\test-out' -PathType Container) {
             New-Item -ItemType Directory -Path (Join-Path $stage 'tools\ime-hud-winui') -Force | Out-Null
             Copy-Item -Path 'tools\ime-hud-winui\test-out' -Destination (Join-Path $stage 'tools\ime-hud-winui\out') -Recurse -Force
+            $stagedHudLog = Join-Path $stage 'tools\ime-hud-winui\out\ImeHudWinUi.log'
+            if (Test-Path -LiteralPath $stagedHudLog) { Remove-Item -LiteralPath $stagedHudLog -Force }
           }
 
           foreach ($reqRel in @(
