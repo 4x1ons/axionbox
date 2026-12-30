@@ -116,8 +116,8 @@ jobs:
             if ($smokeDoctor.version -ne 1 -or $smokeDoctor.failCount -ne 0) { throw "Portable ZIP doctor failed: failCount=$($smokeDoctor.failCount)" }
             $smokeToast = (& (Join-Path $smokeDir 'out\axionbox-cli.exe') toast --dry-run --no-rpc) | ConvertFrom-Json
             if (-not $smokeToast.ok -or -not $smokeToast.dryRun) { throw "Portable ZIP toast --dry-run failed" }
-            & (Join-Path $smokeDir 'tools\ime-hud-winui\out\ImeHudWinUi.exe') --self-test
-            if ($LASTEXITCODE -ne 0) { throw "Portable ZIP ImeHudWinUi --self-test failed (exit $LASTEXITCODE)" }
+            $smokeHud = Start-Process -FilePath (Join-Path $smokeDir 'tools\ime-hud-winui\out\ImeHudWinUi.exe') -ArgumentList '--self-test' -Wait -PassThru -NoNewWindow
+            if ($smokeHud.ExitCode -ne 0) { throw "Portable ZIP ImeHudWinUi --self-test failed (exit $($smokeHud.ExitCode))" }
           } finally {
             if (Test-Path -LiteralPath $smokeDir) { Remove-Item -LiteralPath $smokeDir -Recurse -Force }
           }
