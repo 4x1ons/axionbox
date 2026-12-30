@@ -24,9 +24,9 @@ public sealed partial class AxionBoxCoreTests
 
         static JsonDocument Call(string repoRoot, string pipe, object payload)
         {
-            var (ok, json) = ToolboxRpcClient.TryCallPayload(repoRoot, payload, connectTimeoutMs: 1500, readTimeoutMs: 4000, pipeNameOverride: pipe);
+            var (ok, json) = ToolboxRpcClient.TryCallPayload(repoRoot, payload, connectTimeoutMs: 1500, readTimeoutMs: 12000, pipeNameOverride: pipe);
             Assert.True(ok, $"RPC call failed on pipe {pipe}");
-            Assert.False(string.IsNullOrWhiteSpace(json));
+            Assert.False(string.IsNullOrWhiteSpace(json), $"RPC response was empty for payload: {JsonSerializer.Serialize(payload)}");
             return JsonDocument.Parse(json!);
         }
 

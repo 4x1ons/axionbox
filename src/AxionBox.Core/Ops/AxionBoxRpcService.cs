@@ -113,27 +113,30 @@ public sealed class AxionBoxRpcServer : IDisposable
             string? requestLine = ReadBoundedLine(server, ioCts.Token);
             if (string.IsNullOrWhiteSpace(requestLine)) return;
 
-            // Extend deadline for slow commands (audio A2DP renegotiation / cloud translation / OCR / wallpaper).
-            int writeTimeoutMs = 1500;
+            // Extend deadline for slow commands (audio A2DP renegotiation / cloud translation / OCR / wallpaper / cold-start probes).
+            int dispatchTimeoutMs = 5000;
             if (requestLine.Contains("\"audio-toggle\"", StringComparison.OrdinalIgnoreCase)
                 || requestLine.Contains("\"audio-ensure-headset\"", StringComparison.OrdinalIgnoreCase))
-                writeTimeoutMs = 45000;
+                dispatchTimeoutMs = 45000;
             else if (requestLine.Contains("\"translate\"", StringComparison.OrdinalIgnoreCase))
-                writeTimeoutMs = 20000;
+                dispatchTimeoutMs = 20000;
             else if (requestLine.Contains("\"ocr-winrt\"", StringComparison.OrdinalIgnoreCase)
                 || requestLine.Contains("\"theme-next-wallpaper\"", StringComparison.OrdinalIgnoreCase)
-                || requestLine.Contains("\"theme-reload\"", StringComparison.OrdinalIgnoreCase))
-                writeTimeoutMs = 15000;
-            else if (requestLine.Contains("\"doctor\"", StringComparison.OrdinalIgnoreCase))
-                writeTimeoutMs = 5000;
+                || requestLine.Contains("\"theme-reload\"", StringComparison.OrdinalIgnoreCase)
+                || requestLine.Contains("\"doctor\"", StringComparison.OrdinalIgnoreCase)
+                || requestLine.Contains("\"tts-voices\"", StringComparison.OrdinalIgnoreCase)
+                || requestLine.Contains("\"status\"", StringComparison.OrdinalIgnoreCase))
+                dispatchTimeoutMs = 15000;
 
             using var respCts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
-            respCts.CancelAfter(writeTimeoutMs);
+            respCts.CancelAfter(dispatchTimeoutMs);
 
             string response = DispatchJson(requestLine, respCts.Token);
             byte[] outBytes = Encoding.UTF8.GetBytes(response + "\n");
-            server.WriteAsync(outBytes, 0, outBytes.Length, respCts.Token).GetAwaiter().GetResult();
-            server.FlushAsync(respCts.Token).GetAwaiter().GetResult();
+            using var writeCts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+            writeCts.CancelAfter(2000);
+            server.WriteAsync(outBytes, 0, outBytes.Length, writeCts.Token).GetAwaiter().GetResult();
+            server.FlushAsync(writeCts.Token).GetAwaiter().GetResult();
         }
         catch
         {
