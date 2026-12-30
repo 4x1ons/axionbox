@@ -1,11 +1,21 @@
 using System.Runtime.InteropServices;
 using System.Security;
+using System.Security.Cryptography;
 using AxionBox.Core.Config;
 using Microsoft.Win32;
 using Windows.Data.Xml.Dom;
 using Windows.UI.Notifications;
 
 namespace AxionBox.Core.SystemInfra;
+
+public sealed record BrandAumidStatus(
+    bool LogoPresent,
+    bool TrayPresent,
+    bool IcoPresent,
+    bool RegistryConfigured,
+    string? StagedIconPath,
+    bool StagedHashMatches,
+    string Detail);
 
 /// <summary>
 /// Native WinRT toast notifications (&lt;50ms, zero PowerShell cold-start, zero temp .ps1 runner files).
@@ -146,6 +156,80 @@ public static class ToastService
         {
             return false;
         }
+    }
+
+    public static BrandAumidStatus InspectAumid(string repoRoot, bool checkHostRegistry = true)
+    {
+        string sourceAssetsDir = Path.Combine(repoRoot, "tools", "ime-hud-winui", "Assets");
+        string outAssetsDir = Path.Combine(repoRoot, "tools", "ime-hud-winui", "out", "Assets");
+        bool usingOutAssets = !Directory.Exists(sourceAssetsDir) && Directory.Exists(outAssetsDir);
+        string assetsDir = usingOutAssets ? outAssetsDir : sourceAssetsDir;
+
+        string logoPath = Path.Combine(assetsDir, "axionbox-logo.png");
+        string trayPath = Path.Combine(assetsDir, "axionbox-tray.png");
+        string icoPath = Path.Combine(sourceAssetsDir, "axionbox.ico");
+
+        bool logoPresent = File.Exists(logoPath);
+        bool trayPresent = File.Exists(trayPath);
+        bool icoPresent = usingOutAssets || File.Exists(icoPath);
+
+        bool registryConfigured = false;
+        string? stagedIconPath = null;
+        bool stagedHashMatches = false;
+        var notes = new List<string>();
+
+        if (!logoPresent) notes.Add("logo=missing");
+        if (!trayPresent) notes.Add("tray=missing");
+        if (!icoPresent) notes.Add("ico=missing");
+
+        if (checkHostRegistry)
+        {
+            try
+            {
+                using RegistryKey? key = Registry.CurrentUser.OpenSubKey(AumidRegistrySubKey, writable: false);
+                string? displayName = key?.GetValue("DisplayName") as string;
+                stagedIconPath = key?.GetValue("IconUri") as string;
+                registryConfigured = string.Equals(displayName, "AxionBox", StringComparison.Ordinal)
+                    && !string.IsNullOrWhiteSpace(stagedIconPath);
+                notes.Add(registryConfigured ? "aumid=ok" : "aumid=unregistered");
+
+                if (registryConfigured && logoPresent && !string.IsNullOrWhiteSpace(stagedIconPath) && File.Exists(stagedIconPath))
+                {
+                    stagedHashMatches = string.Equals(
+                        ComputeFileSha256(logoPath),
+                        ComputeFileSha256(stagedIconPath),
+                        StringComparison.OrdinalIgnoreCase);
+                    notes.Add(stagedHashMatches ? "hash=match" : "hash=stale");
+                }
+                else if (registryConfigured)
+                {
+                    notes.Add("staged=missing");
+                }
+            }
+            catch
+            {
+                notes.Add("aumid=unreadable");
+            }
+        }
+        else
+        {
+            notes.Add("aumid=skipped");
+        }
+
+        return new BrandAumidStatus(
+            logoPresent,
+            trayPresent,
+            icoPresent,
+            registryConfigured,
+            stagedIconPath,
+            stagedHashMatches,
+            string.Join(", ", notes));
+    }
+
+    private static string ComputeFileSha256(string path)
+    {
+        using FileStream fs = File.OpenRead(path);
+        return Convert.ToHexString(SHA256.HashData(fs)).ToLowerInvariant();
     }
 
     private static string? ResolveIconSourcePath(string? explicitPath)

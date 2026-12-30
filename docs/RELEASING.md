@@ -101,6 +101,21 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/power-policy/Resta
 
 该命令使用现有任务，不重装。首次需要电源策略或看护任务时，在管理员终端分别运行 `tools/power-policy/Install-PowerPolicy.ps1`、`tools/startup/Install-AxionBoxWatchdog.ps1`；电源安装会改变电源策略，非核心快捷键安装的必需步骤。登录快捷方式 `AxionBox.lnk` 指向目标 checkout 的 `out\axionbox-bg.exe start`（可在设置中心「常规」页开关或由 `scripts/Install-AxionBox.ps1` 维护），具体说明见 [启动与部署](../tools/startup/README.md)。
 
+# 卸载
+
+在仓库根目录执行（默认保留 `%LOCALAPPDATA%\axionbox` 个人配置、缓存与凭据，支持 `-WhatIf` 预演）：
+
+```powershell
+# 预演将要停止的进程、移除的计划任务、启动快捷方式与 Toast AUMID
+.\scripts\Uninstall-AxionBox.ps1 -WhatIf
+
+# 卸载常驻、计划任务、启动项与原生 Toast AUMID（保留个人数据）
+.\scripts\Uninstall-AxionBox.ps1
+
+# 完全清理（管理员终端，同时删除 Program Files 隔离目录、本地数据与仓库级 git hook）
+.\scripts\Uninstall-AxionBox.ps1 -RemovePowerPolicyStage -RemoveUserData -RemoveGitHooks
+```
+
 ## 回滚范围与步骤
 
 | 对象 | 恢复方法 | 边界 |

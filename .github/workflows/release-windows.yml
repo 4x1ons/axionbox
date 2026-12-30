@@ -87,7 +87,8 @@ jobs:
             'tools\ime-hud-winui\out\Assets\axionbox-logo.png',
             'tools\ime-hud-winui\out\Assets\axionbox-tray.png',
             'ahk\main.ahk',
-            'scripts\Install-AxionBox.ps1'
+            'scripts\Install-AxionBox.ps1',
+            'scripts\Uninstall-AxionBox.ps1'
           )) {
             if (-not (Test-Path -LiteralPath (Join-Path $stage $reqRel) -PathType Leaf)) {
               throw "Release stage missing required file: $reqRel"
@@ -105,6 +106,21 @@ jobs:
           $zipName = "AxionBox-$safeTag-win-x64.zip"
           $zipPath = Join-Path $dist $zipName
           Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zipPath -Force
+
+          # Unpacked portable ZIP smoke test
+          $smokeDir = Join-Path $PWD '.tmp\release-smoke'
+          if (Test-Path -LiteralPath $smokeDir) { Remove-Item -LiteralPath $smokeDir -Recurse -Force }
+          Expand-Archive -Path $zipPath -DestinationPath $smokeDir -Force
+          try {
+            $smokeDoctor = (& (Join-Path $smokeDir 'out\axionbox-cli.exe') doctor --json --no-rpc) | ConvertFrom-Json
+            if ($smokeDoctor.version -ne 1 -or $smokeDoctor.failCount -ne 0) { throw "Portable ZIP doctor failed: failCount=$($smokeDoctor.failCount)" }
+            $smokeToast = (& (Join-Path $smokeDir 'out\axionbox-cli.exe') toast --dry-run --no-rpc) | ConvertFrom-Json
+            if (-not $smokeToast.ok -or -not $smokeToast.dryRun) { throw "Portable ZIP toast --dry-run failed" }
+            & (Join-Path $smokeDir 'tools\ime-hud-winui\out\ImeHudWinUi.exe') --self-test
+            if ($LASTEXITCODE -ne 0) { throw "Portable ZIP ImeHudWinUi --self-test failed (exit $LASTEXITCODE)" }
+          } finally {
+            if (Test-Path -LiteralPath $smokeDir) { Remove-Item -LiteralPath $smokeDir -Recurse -Force }
+          }
 
           $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
           [System.IO.File]::WriteAllText((Join-Path $dist 'SHA256SUMS.txt'), "$hash  $zipName`n", [System.Text.UTF8Encoding]::new($false))

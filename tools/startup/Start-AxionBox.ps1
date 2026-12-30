@@ -174,10 +174,20 @@ function Show-StartupFailure
 	param([Parameter(Mandatory = $true)][string]$Message)
 
 	if ($NoToast) { return }
+	$cliExe = Join-Path $repoRoot 'out\axionbox-cli.exe'
+	if (Test-Path -LiteralPath $cliExe -PathType Leaf)
+	{
+		try
+		{
+			& $cliExe toast --title 'AxionBox 未能启动' --message $Message 2>$null | Out-Null
+			if ($LASTEXITCODE -eq 0) { return }
+		}
+		catch { }
+	}
 	$toast = Join-Path $repoRoot 'shared\notify\toast.ps1'
 	if (Test-Path -LiteralPath $toast)
 	{
-		try { & $toast -Title '× 工具箱未能启动' -Message $Message }
+		try { & $toast -Title 'AxionBox 未能启动' -Message $Message }
 		catch { }
 	}
 }

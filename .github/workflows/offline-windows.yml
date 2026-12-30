@@ -84,6 +84,35 @@ jobs:
           if (-not $ttsCache.ok) { throw "Unexpected tts cache-stats schema" }
           .\tools\ime-hud-winui\test-out\ImeHudWinUi.exe --settings-write-test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\src\AxionBox.Cli\bin\x64\Release\net10.0-windows10.0.22621.0\win-x64\axionbox-cli.exe toast --dry-run --title "CI" --message "ok" --no-rpc | ConvertFrom-Json | ForEach-Object {
+            if (-not $_.ok -or -not $_.dryRun -or $_.appId -ne 'AxionBox') { throw "Unexpected toast --dry-run output" }
+          }
+          $brandDir = 'tools\ime-hud-winui\Assets'
+          $brandReadme = Get-Content -LiteralPath (Join-Path $brandDir 'README.md') -Raw -Encoding UTF8
+          foreach ($entry in @(
+            @{ File = 'axionbox-logo.png'; Kind = 'png'; W = 512; H = 512 },
+            @{ File = 'axionbox-tray.png'; Kind = 'png'; W = 64; H = 64 },
+            @{ File = 'axionbox.ico'; Kind = 'ico' }
+          )) {
+            $p = Join-Path $brandDir $entry.File
+            if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { throw "Missing brand asset: $p" }
+            $h = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($brandReadme -notmatch [regex]::Escape($h)) { throw "Assets/README.md SHA-256 mismatch for $($entry.File): $h" }
+            $bytes = [System.IO.File]::ReadAllBytes($p)
+            if ($entry.Kind -eq 'png') {
+              if ($bytes.Length -lt 24 -or $bytes[0] -ne 0x89 -or $bytes[1] -ne 0x50) { throw "Invalid PNG signature: $($entry.File)" }
+              $w = [int](($bytes[16] -shl 24) -bor ($bytes[17] -shl 16) -bor ($bytes[18] -shl 8) -bor $bytes[19])
+              $ht = [int](($bytes[20] -shl 24) -bor ($bytes[21] -shl 16) -bor ($bytes[22] -shl 8) -bor $bytes[23])
+              if ($w -ne $entry.W -or $ht -ne $entry.H) { throw "Unexpected PNG dimensions for $($entry.File): ${w}x${ht}" }
+            } else {
+              $reserved = [BitConverter]::ToUInt16($bytes, 0)
+              $icoType = [BitConverter]::ToUInt16($bytes, 2)
+              $icoCount = [BitConverter]::ToUInt16($bytes, 4)
+              if ($reserved -ne 0 -or $icoType -ne 1 -or $icoCount -lt 5) { throw "Invalid ICO header: reserved=$reserved type=$icoType count=$icoCount" }
+            }
+          }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Uninstall-AxionBox.ps1 -WhatIf
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $ciZip = Join-Path $PWD '.tmp\ci-support-bundle.zip'
           if (Test-Path -LiteralPath $ciZip) { Remove-Item -LiteralPath $ciZip -Force }
           .\src\AxionBox.Cli\bin\x64\Release\net10.0-windows10.0.22621.0\win-x64\axionbox-cli.exe support-bundle --no-rpc --out $ciZip

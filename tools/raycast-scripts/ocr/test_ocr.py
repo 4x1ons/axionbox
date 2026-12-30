@@ -32,6 +32,7 @@ class NotificationTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.patches = [patch.object(ocr, "SCRIPT_DIR", self.temp.name),
                         patch.object(ocr, "_debug"),
+                        patch.object(ocr, "_resolve_cli_exe", return_value=None),
                         patch.object(ocr, "_resolve_toast_script", return_value=Path("toast.ps1"))]
         for item in self.patches:
             item.start()
@@ -63,6 +64,29 @@ class NotificationTests(unittest.TestCase):
         proc.communicate.return_value = (b"", b"")
         with patch.object(ocr.subprocess, "Popen", return_value=proc):
             ocr.notify("title", "message")
+        self.assertEqual([], list(Path(self.temp.name).glob(".toast-*.ps1")))
+
+    def test_notify_prefers_native_cli_without_temp_runner(self):
+        proc = Mock(pid=321, returncode=0)
+        proc.communicate.return_value = (b"", b"")
+        with patch.object(ocr, "_resolve_cli_exe", return_value=Path("axionbox-cli.exe")), \
+             patch.object(ocr.subprocess, "Popen", return_value=proc) as popen:
+            ocr.notify("标题", "内容")
+        args = popen.call_args.args[0]
+        self.assertEqual(["axionbox-cli.exe", "toast", "--title", "标题", "--message", "内容"], args)
+        self.assertEqual([], list(Path(self.temp.name).glob(".toast-*.ps1")))
+
+    def test_notify_falls_back_to_toast_ps1_when_cli_fails(self):
+        cli_proc = Mock(pid=101, returncode=1)
+        cli_proc.communicate.return_value = (b"", b"")
+        ps_proc = Mock(pid=102, returncode=0)
+        ps_proc.communicate.return_value = (b"", b"")
+        with patch.object(ocr, "_resolve_cli_exe", return_value=Path("axionbox-cli.exe")), \
+             patch.object(ocr.subprocess, "Popen", side_effect=[cli_proc, ps_proc]) as popen:
+            ocr.notify("title", "message")
+        self.assertEqual(2, popen.call_count)
+        self.assertEqual("powershell.exe", popen.call_args_list[1].args[0][0])
+        self.assertIn("-File", popen.call_args_list[1].args[0])
         self.assertEqual([], list(Path(self.temp.name).glob(".toast-*.ps1")))
 
     def test_result_write_failure_does_not_suppress_error_toast(self):

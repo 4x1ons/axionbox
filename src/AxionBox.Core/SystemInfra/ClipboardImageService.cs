@@ -115,7 +115,7 @@ public static class ClipboardImageService
         }
     }
 
-    private static byte[] WrapDibAsBmp(byte[] dib)
+    public static byte[] WrapDibAsBmp(byte[] dib)
     {
         int headerSize = BitConverter.ToInt32(dib, 0);
         int bitCount = BitConverter.ToUInt16(dib, 14);

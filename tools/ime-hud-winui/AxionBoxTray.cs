@@ -34,7 +34,8 @@ internal sealed class AxionBoxTray : IDisposable
     readonly FileSystemWatcher? _watcher;
     readonly uint _taskbarCreated = RegisterWindowMessageW("TaskbarCreated");
     IntPtr _black, _white;
-    bool _shown, _dark, _version4, _disposed, _refreshing;
+    int _iconSize;
+    bool _shown, _dark, _version4, _disposed, _refreshing, _rebuildingDpi;
     bool _visiblePreference = true;
     bool _ready;
     string _previousProfile = "<initial>";
@@ -88,39 +89,104 @@ internal sealed class AxionBoxTray : IDisposable
             throw new InvalidOperationException("tray_dispatcher_required");
     }
 
+    internal static int ComputeIconSizeForDpi(int dpi) =>
+        dpi > 0
+            ? Math.Clamp((int)Math.Round(16.0 * dpi / 96.0), 16, 64)
+            : Math.Clamp(GetSystemMetrics(49), 16, 64);
+
+    async Task<(IntPtr Black, IntPtr White, int Size)> BuildIconsAsync(int size)
+    {
+        string trayPath = Path.Combine(AppContext.BaseDirectory, "Assets", "axionbox-tray.png");
+        string path = File.Exists(trayPath)
+            ? trayPath
+            : Path.Combine(AppContext.BaseDirectory, "Assets", "axionbox-logo.png");
+        byte[] png = await File.ReadAllBytesAsync(path);
+        using var stream = new InMemoryRandomAccessStream();
+        using (var writer = new DataWriter(stream))
+        {
+            writer.WriteBytes(png); await writer.StoreAsync(); writer.DetachStream();
+        }
+        stream.Seek(0);
+        BitmapDecoder decoder = await BitmapDecoder.CreateAsync(stream);
+        var transform = new BitmapTransform { ScaledWidth = (uint)size, ScaledHeight = (uint)size };
+        PixelDataProvider pixels = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Straight,
+            transform, ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
+        byte[] source = pixels.DetachPixelData();
+        if (_disposed) return (IntPtr.Zero, IntPtr.Zero, size);
+        CheckThread();
+        return (CreateMonochromeIcon(source, size, false), CreateMonochromeIcon(source, size, true), size);
+    }
+
     async Task InitializeAsync()
     {
         try
         {
-            string trayPath = Path.Combine(AppContext.BaseDirectory, "Assets", "axionbox-tray.png");
-            string path = File.Exists(trayPath)
-                ? trayPath
-                : Path.Combine(AppContext.BaseDirectory, "Assets", "axionbox-logo.png");
-            byte[] png = await File.ReadAllBytesAsync(path);
-            using var stream = new InMemoryRandomAccessStream();
-            using (var writer = new DataWriter(stream))
+            int targetSize = ComputeIconSizeForDpi(0);
+            var (black, white, size) = await BuildIconsAsync(targetSize);
+            if (_disposed)
             {
-                writer.WriteBytes(png); await writer.StoreAsync(); writer.DetachStream();
+                if (black != IntPtr.Zero) DestroyIcon(black);
+                if (white != IntPtr.Zero) DestroyIcon(white);
+                return;
             }
-            stream.Seek(0);
-            BitmapDecoder decoder = await BitmapDecoder.CreateAsync(stream);
-            int size = Math.Clamp(GetSystemMetrics(49), 16, 64);
-            var transform = new BitmapTransform { ScaledWidth = (uint)size, ScaledHeight = (uint)size };
-            PixelDataProvider pixels = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Straight,
-                transform, ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
-            byte[] source = pixels.DetachPixelData();
-            if (_disposed) return;
-            CheckThread();
-            _black = CreateMonochromeIcon(source, size, false);
-            _white = CreateMonochromeIcon(source, size, true);
+            _black = black;
+            _white = white;
+            _iconSize = size;
             await RefreshPreferencesAsync(force: true);
             _ready = !_disposed;
-            if (!_disposed) HudLog.Line("toolbox-tray=ready thread=ui");
+            if (!_disposed) HudLog.Line("toolbox-tray=ready thread=ui size=" + size);
         }
         catch (Exception error)
         {
             HudLog.Line("toolbox-tray=unavailable kind=" + error.GetType().Name);
             DestroyIcons();
+        }
+    }
+
+    public void RefreshForDpi(int dpi)
+    {
+        if (_disposed || !_ready || _rebuildingDpi) return;
+        CheckThread();
+        int target = ComputeIconSizeForDpi(dpi);
+        if (target == _iconSize) return;
+        _ = RebuildIconsForDpiAsync(dpi, target);
+    }
+
+    async Task RebuildIconsForDpiAsync(int dpi, int targetSize)
+    {
+        _rebuildingDpi = true;
+        IntPtr newBlack = IntPtr.Zero, newWhite = IntPtr.Zero;
+        try
+        {
+            var built = await BuildIconsAsync(targetSize);
+            newBlack = built.Black;
+            newWhite = built.White;
+            if (_disposed || newBlack == IntPtr.Zero || newWhite == IntPtr.Zero)
+            {
+                if (newBlack != IntPtr.Zero) DestroyIcon(newBlack);
+                if (newWhite != IntPtr.Zero) DestroyIcon(newWhite);
+                return;
+            }
+            CheckThread();
+            IntPtr oldBlack = _black, oldWhite = _white;
+            _black = newBlack;
+            _white = newWhite;
+            _iconSize = targetSize;
+            newBlack = newWhite = IntPtr.Zero;
+            if (_shown) Notify(1);
+            if (oldBlack != IntPtr.Zero) DestroyIcon(oldBlack);
+            if (oldWhite != IntPtr.Zero) DestroyIcon(oldWhite);
+            HudLog.Line($"toolbox-tray=dpi-rebuilt dpi={dpi} size={targetSize}");
+        }
+        catch (Exception ex)
+        {
+            if (newBlack != IntPtr.Zero) DestroyIcon(newBlack);
+            if (newWhite != IntPtr.Zero) DestroyIcon(newWhite);
+            HudLog.Line("toolbox-tray=dpi-rebuild-failed kind=" + ex.GetType().Name);
+        }
+        finally
+        {
+            _rebuildingDpi = false;
         }
     }
 
@@ -514,6 +580,7 @@ internal sealed class AxionBoxTray : IDisposable
     public static int SelfTest()
     {
         if (Marshal.SizeOf<NotifyIconData>() != 976 || !ReadVisibility("") || ReadVisibility("{\"version\":1,\"tray_visible\":false}")) return 1;
+        if (ComputeIconSizeForDpi(96) != 16 || ComputeIconSizeForDpi(144) != 24 || ComputeIconSizeForDpi(192) != 32) return 1;
         byte[] source = [40, 80, 160, 128, 0, 0, 0, 0, 255, 0, 0, 255, 0, 255, 0, 64];
         byte[] white = Tint(source, true), black = Tint(source, false);
         if (white[0] != 128 || white[3] != 128 || white[4] != 0 || black[0] != 0 || black[3] != 128) return 1;

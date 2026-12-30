@@ -212,6 +212,23 @@ if (-not $SyncPowerPolicyOnly) {
     }
 }
 
+# 4b) Pre-register native AxionBox Toast AUMID so notifications show AxionBox identity immediately
+if (-not $SyncPowerPolicyOnly) {
+    $cliExe = Join-Path $repoRoot 'out\axionbox-cli.exe'
+    if (Test-Path -LiteralPath $cliExe -PathType Leaf) {
+        try {
+            & $cliExe toast --register-aumid | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                Write-Host "[OK] Registered native AxionBox Toast AUMID" -ForegroundColor Green
+            } else {
+                Write-Host "[WARN] Native AxionBox Toast AUMID registration returned exit $LASTEXITCODE" -ForegroundColor Yellow
+            }
+        } catch {
+            Write-Host "[WARN] Could not register native AxionBox Toast AUMID: $($_.Exception.Message)" -ForegroundColor Yellow
+        }
+    }
+}
+
 # 5) Enable repo-local git post-merge hook so `git pull` auto-rebuilds when C# sources change
 $hooksDir = Join-Path $repoRoot '.githooks'
 if (-not $SyncPowerPolicyOnly -and (Test-Path -LiteralPath $hooksDir -PathType Container) -and (Get-Command git.exe -ErrorAction SilentlyContinue)) {

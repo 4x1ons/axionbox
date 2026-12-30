@@ -229,6 +229,7 @@ internal sealed partial class HudHost
                 Native.SWP_NOZORDER | Native.SWP_NOACTIVATE);
         }
         ResizeIsland();
+        _tray?.RefreshForDpi(dpi);
     }
 
     void HandleCopyData(IntPtr lParam)

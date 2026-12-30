@@ -100,9 +100,50 @@ def _resolve_toast_script() -> pathlib.Path | None:
     return None
 
 
+def _resolve_cli_exe() -> pathlib.Path | None:
+    """从脚本目录向上找仓库根，定位原生 axionbox-cli.exe。"""
+    current = pathlib.Path(SCRIPT_DIR).resolve()
+    for _ in range(6):
+        candidate = current / "out" / "axionbox-cli.exe"
+        if candidate.is_file():
+            return candidate
+        if current.parent == current:
+            break
+        current = current.parent
+    return None
+
+
 def notify(title: str, message: str, wait: bool = True, *, force: bool = False) -> None:
     if _SILENT_MODE and not force:
         return
+    # 优先走原生 axionbox-cli.exe toast（<50ms、RPC 直达、零临时脚本）；失败再回退 toast.ps1
+    cli = _resolve_cli_exe()
+    if cli is not None:
+        cli_sink = subprocess.PIPE if wait else subprocess.DEVNULL
+        try:
+            proc = subprocess.Popen(
+                [str(cli), "toast", "--title", title, "--message", message],
+                stdin=subprocess.DEVNULL,
+                stdout=cli_sink,
+                stderr=cli_sink,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
+            )
+            if not wait:
+                _debug(f"notify cli fired pid={proc.pid} (no wait)")
+                return
+            try:
+                proc.communicate(timeout=5)
+                if proc.returncode == 0:
+                    _debug(f"notify cli pid={proc.pid} rc=0")
+                    return
+                _debug(f"notify cli failed rc={proc.returncode}, falling back to toast.ps1")
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.communicate()
+                _debug(f"notify cli timeout pid={proc.pid}, falling back to toast.ps1")
+        except OSError as error:
+            _debug(f"notify cli spawn failed ({error!r}), falling back to toast.ps1")
+
     toast = _resolve_toast_script()
     if toast is None:
         _debug("notify skipped: toast.ps1 not found")

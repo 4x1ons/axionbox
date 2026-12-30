@@ -244,10 +244,37 @@ internal static partial class Program
 
     private static int HandleToast(string repo, string[] args)
     {
+        if (args.Contains("--register-aumid", StringComparer.OrdinalIgnoreCase))
+        {
+            string srcLogo = Path.Combine(repo, "tools", "ime-hud-winui", "Assets", "axionbox-logo.png");
+            string outLogo = Path.Combine(repo, "tools", "ime-hud-winui", "out", "Assets", "axionbox-logo.png");
+            string? explicitLogo = File.Exists(srcLogo) ? srcLogo : (File.Exists(outLogo) ? outLogo : null);
+            string? iconUri = ToastService.EnsureAumidRegistered(explicitLogo);
+            bool ok = !string.IsNullOrWhiteSpace(iconUri);
+            Console.WriteLine(JsonSerializer.Serialize(new { ok, appId = ToastService.DefaultAppId, iconUri }));
+            return ok ? 0 : 1;
+        }
+
         string title = GetOption(args, "--title") ?? (args.Length > 0 ? args[0] : "AxionBox");
         string message = GetOption(args, "--message") ?? (args.Length > 1 ? args[1] : "");
         bool sound = args.Contains("--sound");
+        bool dryRun = args.Contains("--dry-run", StringComparer.OrdinalIgnoreCase);
         bool noRpc = args.Contains("--no-rpc", StringComparer.OrdinalIgnoreCase);
+
+        if (dryRun)
+        {
+            _ = ToastService.BuildToastXml(title, message, silent: !sound);
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                ok = true,
+                dryRun = true,
+                appId = ToastService.DefaultAppId,
+                title,
+                message,
+                silent = !sound
+            }));
+            return 0;
+        }
 
         if (!noRpc)
         {
